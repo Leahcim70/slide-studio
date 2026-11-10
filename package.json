@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm test && npm run build",
-    "render": "tsx scripts/render.ts"
+    "images:setup": "tsx scripts/images-setup.ts",
+    "render": "tsx scripts/render.ts",
+    "generate": "tsx scripts/generate.ts"
   },
   "dependencies": {
     "echarts": "^6.1.0",

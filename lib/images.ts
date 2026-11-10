@@ -29,7 +29,7 @@ const offline = () => ({...process.env, HF_HUB_OFFLINE: "1"});
 export const run = (file: string, args: string[], timeoutS: number, env: NodeJS.ProcessEnv = process.env) => new Promise<string>((resolve, reject) =>
   execFile(file, args, {timeout: timeoutS * 1000, killSignal: "SIGKILL", env, maxBuffer: 64 << 20}, (error, stdout, stderr) => {
     if (!error) return resolve(stdout);
-    reject(new Error(error.killed ? `Zeitüberschreitung nach ${timeoutS} s` : (stderr.trim() || error.message).slice(-300)));
+    reject(new Error(error.killed ? `Zeitüberschreitung nach ${timeoutS} s` : (stderr.trim().split("\n").at(-1) || error.message).slice(-300)));
   }));
 
 /** True when the model's weights are complete in the local Hugging Face cache (asks mflux-check, never downloads). */
@@ -48,6 +48,7 @@ export const modelSize = (width: number, height: number): [number, number] => {
 export const mfluxProvider = (cfg: ImageConfig): ImageProvider => async (request, out) => {
   const bin = path.join(MFLUX_BIN, MFLUX_MODELS[cfg.model].command);
   if (!existsSync(bin)) throw new Error("mflux ist nicht installiert (npm run images:setup)");
+  if (!weightsReady(cfg.model)) throw new Error(`Die Modellgewichte für ${cfg.model} fehlen (npm run images:setup)`);
   const [width, height] = modelSize(request.width, request.height);
   await run(bin, ["--model", cfg.model, "--prompt", request.prompt, "--seed", String(request.seed), "--steps", String(cfg.steps),
     ...(cfg.quantize ? ["--quantize", String(cfg.quantize)] : []), "--width", String(width), "--height", String(height), "--output", out], cfg.timeout_s, offline());

@@ -1,0 +1,101 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { loadConfig } from "../lib/config";
+import { deckSchema, type Slide } from "../lib/deck/schema";
+import { structured, type Chat } from "../lib/pipeline/llm";
+import { checkPlan, planSchema, type Plan } from "../lib/pipeline/plan";
+import { runPipeline } from "../lib/pipeline/run";
+import { checkSlide, fix, knownNumbers } from "../lib/pipeline/steps";
+
+const example = deckSchema.parse(JSON.parse(readFileSync("tests/fixtures/deck-example.json", "utf8")));
+const config = loadConfig("/nonexistent/config.yaml"); // defaults: images off, vision on, 2 fix rounds
+const plan: Plan = {
+  keyMessages: ["Die USA bauen ihren Vorsprung aus.", "China gleicht mit Effizienz aus.", "Europa plant, die anderen bauen."],
+  slides: example.slides.map((s, i) => ({nr: i + 1, role: i === 0 ? "Einstieg" : i === 8 ? "Wendepunkt" : i === 12 ? "Fazit" : i === 13 ? "Anhang" : "Lage", statement: s.title, type: s.type, data: "", source: s.source})),
+};
+const input = JSON.stringify(example); // contains every number of the example deck
+
+// A fake model: answers each step from the example deck and records the calls.
+function fakeModel(overrides: Partial<Record<string, (user: string, call: number) => string | undefined>> = {}) {
+  const calls: string[] = [];
+  const chat: Chat = async (step, req) => {
+    calls.push(step);
+    const custom = overrides[step]?.(req.user, calls.filter(c => c === step).length);
+    if (custom !== undefined) return custom;
+    if (step === "storyline") return JSON.stringify(plan);
+    if (step === "art_director") return JSON.stringify({...plan, changes: [{nr: 2, reason: "Titel war ein Thema, jetzt eine Aussage."}]});
+    if (step === "spec") return JSON.stringify(example.slides.find(s => s.type === /vom Typ "([\w-]+)"/.exec(req.user)![1]));
+    if (step === "vision_qa") return JSON.stringify({slideId: /slideId: (\w+)/.exec(req.user)![1], issues: []});
+    return JSON.stringify(example.slides.find(s => s.id === /"id":"(\w+)"/.exec(req.user)![1])); // fix
+  };
+  return {chat, calls};
+}
+
+test("plan checks: the example plan is clean, broken plans say what to change", () => {
+  assert.deepEqual(checkPlan(planSchema.parse(plan)), []);
+  const broken = structuredClone(plan);
+  broken.slides[2].type = "donut"; broken.slides[3].statement = "Kapazität in Gigawatt"; broken.slides[8].role = "Lage"; broken.slides.pop();
+  const errors = checkPlan(broken).join("\n");
+  assert.match(errors, /gleicher Typ \(donut\)/); assert.match(errors, /ist ein Thema/); assert.match(errors, /Wendepunkt/); assert.match(errors, /letzte Folie muss den Typ "sources"/);
+});
+
+test("structured output: invalid answers go back to the model with the error, at most `attempts` times", async () => {
+  const prompts: string[] = [];
+  const chat: Chat = async (_step, req) => { prompts.push(req.user); return prompts.length === 1 ? "kein JSON" : prompts.length === 2 ? JSON.stringify({keyMessages: [], slides: []}) : JSON.stringify(plan); };
+  const {value, warnings} = await structured(chat, "storyline", {system: "", user: "Rohdaten"}, planSchema, 3, checkPlan);
+  assert.equal(value.slides.length, 14); assert.deepEqual(warnings, []);
+  assert.match(prompts[1], /kein gültiges JSON/); assert.match(prompts[2], /keyMessages/);
+  await assert.rejects(structured(async () => "kein JSON", "spec", {system: "", user: ""}, planSchema, 3), /nach 3 Versuchen/);
+});
+
+test("slide checks: unknown numbers, decimal points in text and topic titles are reported", () => {
+  const known = knownNumbers("USA 72,2 %, China 9,6 %, EU 5,1 %, Malaysia 2,4 %, Indien 1,6 %, Japan 1,6 %, Rest 7,5 %");
+  const donut = example.slides[1] as Extract<Slide, {type: "donut"}>;
+  assert.deepEqual(checkSlide(donut, known), []);
+  const bad = {...donut, title: "Anteile weltweit", data: [{...donut.data[0], value: 68}, ...donut.data.slice(1)], highlight: {value: "78 %", text: "Das sind 72.2 Prozent."}};
+  const errors = checkSlide(bad, known).join("\n");
+  assert.match(errors, /Zahl 68 steht nicht in den Rohdaten/); assert.match(errors, /Dezimalpunkt/); assert.match(errors, /ist ein Thema/);
+});
+
+test("fix: only affected slides are sent to the model, and a fix that changes numbers is discarded", async () => {
+  const issue = {slideId: "s02", rule: "words" as const, element: "slide", message: "zu viele Wörter"};
+  const shorter = {...example.slides[1], title: "Drei Viertel der Rechenleistung stehen in den USA"};
+  const ok = fakeModel({fix: () => JSON.stringify(shorter)});
+  const fixed = await fix(example, [issue, {slideId: "s03", rule: "repeat", element: "slide", message: "nicht per Inhalt behebbar"}], ok.chat, config);
+  assert.deepEqual(fixed.changed, ["s02"]); assert.equal(ok.calls.length, 1); assert.equal(fixed.deck.slides[1].title, shorter.title);
+  const tampering = fakeModel({fix: () => JSON.stringify({...shorter, data: [{label: "USA", value: 80, category: "USA"}, {label: "China", value: 20, category: "China"}]})});
+  assert.deepEqual((await fix(example, [issue], tampering.chat, config)).changed, []);
+});
+
+test("pipeline: raw data → saved steps, QA → fix → QA, exports; later runs resume from a step", async () => {
+  const runDir = mkdtempSync(path.join(os.tmpdir(), "slide-run-"));
+  // The first spec of the donut slide has far too much text; the fix returns the clean slide.
+  const wordy = {...example.slides[1], eyebrow: "3 – Rechenleistung", highlight: {value: "78 %", text: "Wort ".repeat(24).trim()}};
+  const model = fakeModel({
+    storyline: (_u, call) => call === 1 ? "kein JSON" : undefined,
+    spec: user => /vom Typ "donut"/.test(user) ? JSON.stringify(wordy) : undefined,
+  });
+  const events: string[] = [];
+  const [result] = await runPipeline({input, runDir, themes: ["editorial"], config, chat: model.chat, onEvent: e => events.push(e.step)});
+  const dir = path.join(runDir, "editorial"), read = (...p: string[]) => JSON.parse(readFileSync(path.join(runDir, ...p), "utf8"));
+  for (const f of ["01-storyline.json", "02-art-director.json", "03-spec.json", "editorial/04-render.html", "editorial/05-qa-round1.json", "editorial/06-fix-round1.json", "editorial/05-qa-round2.json", "editorial/deck.json", "editorial/qa-report.json", "editorial/deck.html", "editorial/deck.pdf", "editorial/deck.pptx", "editorial/preview/14.png"])
+    assert.ok(existsSync(path.join(runDir, f)), `${f} fehlt`);
+  assert.equal(result.dir, dir); assert.equal(result.rounds, 2);
+  assert.equal(read("02-art-director.json").changes.length, 1);
+  assert.equal(read("03-spec.json").deck.slides[1].eyebrow, "01 · Rechenleistung"); // numbering comes from code
+  assert.ok(read("editorial", "05-qa-round1.json").issues.some((i: {slideId: string; rule: string}) => i.slideId === "s02" && i.rule === "words"));
+  assert.deepEqual(read("editorial", "qa-report.json").issues, []);
+  assert.equal(read("editorial", "qa-report.json").lintErrors, 0);
+  // storyline twice (retry), one spec call per slide, vision for all slides and again only for the fixed one
+  const count = (step: string) => model.calls.filter(c => c === step).length;
+  assert.deepEqual([count("storyline"), count("art_director"), count("spec"), count("vision_qa"), count("fix")], [2, 1, 14, 15, 1]);
+  // Model order: all vision calls of a round are batched before the fixes.
+  assert.ok(model.calls.lastIndexOf("spec") < model.calls.indexOf("vision_qa") && model.calls.indexOf("fix") > model.calls.indexOf("vision_qa") + 13);
+
+  const again = fakeModel();
+  await runPipeline({input, runDir, themes: ["editorial"], config: {...config, qa: {...config.qa, vision: false}}, chat: again.chat, from: "render", exports: false});
+  assert.deepEqual(again.calls.filter(c => c !== "fix"), []); // steps 1–3 come from the run directory, no vision
+});

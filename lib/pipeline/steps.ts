@@ -1,0 +1,137 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import type { Config } from "../config";
+import { deckSchema, ICONS, ILLUSTRATIONS, slideSchemas, type Deck, type Slide, type SlideType } from "../deck/schema";
+import type { Issue } from "../qa";
+import { structured, type Chat } from "./llm";
+import { checkPlan, planSchema, reviewSchema, type Plan, type Review } from "./plan";
+
+// The LLM steps of the pipeline. Each is a plain function of its inputs and a Chat, so it can be tested with a fake model.
+// System prompts live in prompts/*.md; the few-shot examples in prompts/examples are appended here.
+const read = (file: string) => { const full = path.join(process.cwd(), "prompts", file); return existsSync(full) ? readFileSync(full, "utf8").trim() : ""; };
+const json = <T>(file: string): T | undefined => { const raw = read(file); return raw ? JSON.parse(raw) as T : undefined; };
+const prompt = (name: string) => read(`${name}.md`).replace("{{slide-types}}", read("slide-types.md")).replace("{{icons}}", ICONS.join(", ")).replace("{{illustrations}}", ILLUSTRATIONS.join(", "));
+const sets = ["a", "b"];
+const planOnly = (p: Plan) => ({keyMessages: p.keyMessages, slides: p.slides});
+const renumber = <T extends Plan>(p: T): T => ({...p, slides: p.slides.map((r, i) => ({...r, nr: i + 1}))});
+type Progress = (message: string) => void;
+
+// --- 1 STORYLINE: raw data → key messages + planning table ------------------------------------------------
+export async function storyline(input: string, chat: Chat, config: Config): Promise<{plan: Plan; warnings: string[]}> {
+  const examples = sets.map((s, i) => {
+    const raw = read(`examples/${s}/rohdaten.md`), plan = json<Review>(`examples/${s}/plan.json`);
+    return raw && plan ? `\n\n## Beispiel ${i + 1}\n### Rohdaten\n${raw}\n\n### Antwort\n${JSON.stringify(planOnly(plan))}` : "";
+  }).join("");
+  const {value, warnings} = await structured(chat, "storyline", {system: prompt("storyline") + examples, user: `## Rohdaten\n${input}\n\nErstelle Kernbotschaften und Planungstabelle für diese Rohdaten.`}, planSchema, config.steps.storyline.retries, checkPlan);
+  return {plan: renumber(value), warnings};
+}
+
+// --- 2 ART DIRECTOR: critique and revise the plan ---------------------------------------------------------
+export async function artDirector(plan: Plan, input: string, chat: Chat, config: Config): Promise<{plan: Plan; changes: Review["changes"]; warnings: string[]}> {
+  const examples = sets.map((s, i) => {
+    const raw = read(`examples/${s}/rohdaten.md`), draft = json<Plan>(`examples/${s}/plan-draft.json`), revised = json<Review>(`examples/${s}/plan.json`);
+    return raw && draft && revised ? `\n\n## Beispiel ${i + 1}\n### Rohdaten\n${raw}\n\n### Entwurf\n${JSON.stringify(draft)}\n\n### Antwort\n${JSON.stringify(revised)}` : "";
+  }).join("");
+  const {value, warnings} = await structured(chat, "art_director", {system: prompt("art-director") + examples, user: `## Rohdaten\n${input}\n\n## Entwurf\n${JSON.stringify(plan)}\n\nPrüfe den Entwurf und gib die überarbeitete Planung zurück.`}, reviewSchema, config.steps.art_director.retries, checkPlan);
+  return {plan: renumber(planOnly(value)), changes: value.changes, warnings};
+}
+
+// --- 3 SPEC: one structured call per slide, with the schema of exactly that slide type ---------------------
+// Every number in the material, read as German (1.250,5) and English (1,250.5) notation.
+export function knownNumbers(text: string) {
+  const known = new Set<number>();
+  for (const token of text.match(/\d[\d.,]*/g) ?? []) {
+    const t = token.replace(/[.,]+$/, "");
+    for (const v of [t.replace(/\./g, "").replace(",", "."), t.replace(/,/g, "")]) if (Number.isFinite(Number(v))) known.add(Number(v));
+  }
+  return known;
+}
+const walk = (v: unknown, visit: (key: string, value: unknown) => void, key = "") => {
+  visit(key, v);
+  if (Array.isArray(v)) v.forEach(x => walk(x, visit, key));
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, visit, k);
+};
+const dataNumbers = (slide: unknown) => { const out: number[] = []; walk(slide, (k, v) => { if (typeof v === "number" && k !== "highlightRow") out.push(v); }); return out; };
+const categoriesOf = (slide: unknown) => { const out: string[] = []; walk(slide, (k, v) => { if (k === "category" && typeof v === "string") out.push(v); }); return out; };
+
+/** Content checks beyond the schema. Messages go back to the model. */
+export function checkSlide(slide: Slide, known: Set<number>): string[] {
+  const errors: string[] = [];
+  const unknown = [...new Set(dataNumbers(slide).filter(n => !known.has(n)))];
+  if (unknown.length) errors.push(`Zahl ${unknown.join(", ")} steht nicht in den Rohdaten. Nur Werte verwenden, die wörtlich in den Rohdaten stehen.`);
+  walk(slide, (k, v) => { if (typeof v === "string" && k !== "id" && /\d\.\d{1,2}(?![\d.])/.test(v)) errors.push(`Dezimalpunkt im Text "${v.slice(0, 60)}": in Texten deutsches Zahlenformat verwenden (72,2 statt 72.2).`); });
+  if (slide.type !== "title" && slide.title.split(/\s+/).length < 4) errors.push(`Der Titel "${slide.title}" ist ein Thema, keine Aussage. Als ganzen Satz formulieren.`);
+  return errors;
+}
+
+function specSystem(type: SlideType) {
+  const found = sets.flatMap(s => {
+    const deck = json<Deck>(`examples/${s}/deck.json`), plan = json<Review>(`examples/${s}/plan.json`);
+    return deck && plan ? [{deck, plan}] : [];
+  });
+  const example = (slide: Slide | undefined, plan: Review, note = "") => slide ? [`### Planzeile${note}\n${JSON.stringify(plan.slides.find(r => r.type === slide.type) ?? {})}\n\n### Antwort\n${JSON.stringify(slide)}`] : [];
+  const same = found.flatMap(f => example(f.deck.slides.find(s => s.type === type), f.plan));
+  // Fewer than two examples of this type: add one of another type for tone and length.
+  const other = same.length < 2 && found[0] ? example(found[0].deck.slides.find(s => s.type !== type && s.type !== "title" && s.type !== "sources"), found[0].plan, " (anderer Folientyp, nur als Vorbild für Ton und Länge)") : [];
+  return `${prompt("spec")}\n\n## Folientyp dieser Folie: ${type}` + [...same, ...other].map((e, i) => `\n\n## Beispiel ${i + 1}\n${e}`).join("");
+}
+
+export async function spec(plan: Plan, input: string, chat: Chat, config: Config, progress: Progress = () => {}): Promise<{deck: Deck; issues: Issue[]}> {
+  const known = knownNumbers(input), slides: Slide[] = [], issues: Issue[] = [], categories = new Set<string>();
+  const overview = plan.slides.map(r => `${r.nr}. [${r.type}] ${r.statement}`).join("\n");
+  let numbered = 0;
+  for (const row of plan.slides) {
+    progress(`Folie ${row.nr} von ${plan.slides.length} (${row.type})`);
+    const user = `## Kernbotschaften\n${plan.keyMessages.map(m => `- ${m}`).join("\n")}\n\n## Alle Folien\n${overview}\n\n## Bereits vergebene Kategorienamen\n${[...categories].join(", ") || "(noch keine)"}\n\n## Rohdaten\n${input}\n\n## Planzeile dieser Folie\n${JSON.stringify(row)}\n\nSchreibe die JSON-Spezifikation für Folie ${row.nr} vom Typ "${row.type}".`;
+    const {value, warnings} = await structured(chat, "spec", {system: specSystem(row.type), user}, slideSchemas[row.type] as z.ZodType<Slide>, config.steps.spec.retries, s => checkSlide(s, known));
+    // Ids and eyebrow numbers are set here, not by the model.
+    const id = `s${String(row.nr).padStart(2, "0")}`, word = value.eyebrow.replace(/^[\d\s·.\-–:]+/, "");
+    const eyebrow = row.type === "title" || row.type === "sources" ? word : `${String(++numbered).padStart(2, "0")} · ${word}`.slice(0, 40);
+    slides.push({...value, id, eyebrow});
+    categoriesOf(value).forEach(c => categories.add(c));
+    issues.push(...warnings.map(message => ({slideId: id, rule: /^(Zahl|Dezimal)/.test(message) ? "numbers" as const : "plan" as const, element: "slide", message, by: "spec" as const})));
+  }
+  return {deck: deckSchema.parse({slides}), issues};
+}
+
+// --- 5 QA, visual part: one screenshot per call ------------------------------------------------------------
+const visionSchema = z.object({
+  slideId: z.string(),
+  issues: z.array(z.object({type: z.enum(["overflow", "overlap", "empty", "crowded", "contrast", "unreadable", "misleading_chart"]), element: z.string().max(200), hint: z.string().max(400)})).max(6),
+});
+export async function visionQa(shots: {slide: Slide; png: Buffer}[], chat: Chat, config: Config, progress: Progress = () => {}): Promise<{issues: Issue[]; failed: string[]}> {
+  const issues: Issue[] = [], failed: string[] = [];
+  for (const [i, {slide, png}] of shots.entries()) {
+    progress(`Sichtprüfung ${i + 1} von ${shots.length} (${slide.id})`);
+    try {
+      const {value} = await structured(chat, "vision_qa", {system: prompt("vision-qa"), user: `slideId: ${slide.id}\nFolientyp: ${slide.type}\nPrüfe den Screenshot dieser Folie.`, images: [png.toString("base64")]}, visionSchema, config.steps.vision_qa.retries);
+      issues.push(...value.issues.map(v => ({slideId: slide.id, rule: v.type, element: v.element, message: v.hint, by: "vision" as const})));
+    } catch (error) { failed.push(`${slide.id}: ${error instanceof Error ? error.message : String(error)}`); }
+  }
+  return {issues, failed};
+}
+
+// --- 6 FIX: corrected spec for the affected slides only ------------------------------------------------------
+// Not fixable by editing one slide's content: image warnings, type order, and findings from the spec step itself.
+export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan"].includes(i.rule);
+
+export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Config, progress: Progress = () => {}): Promise<{deck: Deck; changed: string[]}> {
+  const examples = (json<{slide: Slide; issues: Issue[]; fixed: Slide}[]>("examples/fix.json") ?? []).map((e, i) => `\n\n## Beispiel ${i + 1}\n### Spezifikation\n${JSON.stringify(e.slide)}\n\n### Befunde\n${JSON.stringify(e.issues)}\n\n### Antwort\n${JSON.stringify(e.fixed)}`).join("");
+  const changed: string[] = [], slides: Slide[] = [];
+  for (const slide of deck.slides) {
+    const found = issues.filter(i => i.slideId === slide.id && fixable(i));
+    if (!found.length) { slides.push(slide); continue; }
+    progress(`Korrektur ${slide.id} (${found.map(i => i.rule).join(", ")})`);
+    const before = dataNumbers(slide).sort().join();
+    try {
+      const {value, warnings} = await structured(chat, "fix", {system: prompt("fix") + examples, user: `## Spezifikation\n${JSON.stringify(slide)}\n\n## Befunde\n${JSON.stringify(found.map(({rule, element, message}) => ({rule, element, message})))}\n\nGib die korrigierte Spezifikation zurück.`},
+        slideSchemas[slide.type] as z.ZodType<Slide>, config.steps.fix.retries, v => dataNumbers(v).sort().join() === before ? [] : ["Zahlenwerte dürfen sich nicht ändern. Nur Texte anpassen."]);
+      // A fix that still changes numbers after all attempts is discarded: a wrong figure is worse than a long text.
+      const next = warnings.length ? slide : {...value, id: slide.id, type: slide.type} as Slide;
+      if (JSON.stringify(next) !== JSON.stringify(slide)) changed.push(slide.id);
+      slides.push(next);
+    } catch { slides.push(slide); }
+  }
+  return {deck: {slides}, changed};
+}

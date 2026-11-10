@@ -1,0 +1,93 @@
+{
+  "keyMessages": [
+    "Deutschland baut schnell: +133.600 Ladepunkte seit 2022, Ziel 800.000 bis 2030.",
+    "Die Punkte stehen leer: 12 % Auslastung, in den Niederlanden 21 %.",
+    "Leistung fehlt an den Achsen: 23 von 50 Rastanlagen ohne Schnelllader, 14 Monate bis zum Netzanschluss."
+  ],
+  "slides": [
+    {
+      "nr": 1, "role": "Einstieg", "type": "title",
+      "statement": "Deutschland baut Ladepunkte am Bedarf vorbei",
+      "data": "Ländervergleich Deutschland, Frankreich, Niederlande. Drei Blickwinkel: Menge, Auslastung, Leistung. Stand: Juli 2026.",
+      "source": "Stand: Juli 2026 · Quellen im Anhang"
+    },
+    {
+      "nr": 2, "role": "Lage", "type": "donut",
+      "statement": "Anteile der Länder",
+      "data": "Anteil an den öffentlichen Ladepunkten der EU: Niederlande 19,5 %, Deutschland 18,0 %, Frankreich 17,5 %, übrige EU 45,0 %. Zusammen 55 % der Ladepunkte, aber nur 38 % der EU-Bevölkerung.",
+      "source": "Anteil an den öffentlichen Ladepunkten der EU, 1. Juli 2026 · Quelle: Europäische Beobachtungsstelle für Ladeinfrastruktur, Länderbericht 2026"
+    },
+    {
+      "nr": 3, "role": "Lage", "type": "table",
+      "statement": "Deutschland hat seine Ladepunkte seit 2022 fast verdreifacht",
+      "data": "Ladepunkte in Tsd., 2022 / 2023 / 2024 / 2025 / 2026: Niederlande 112 / 139 / 168 / 194 / 218,4; Deutschland 68 / 98 / 138 / 171 / 201,6; Frankreich 74 / 101 / 134 / 167 / 196. Deutschland: +133.600 seit 2022.",
+      "source": "Öffentliche Ladepunkte in Tsd., jeweils 1. Juli · Quelle: Europäische Beobachtungsstelle für Ladeinfrastruktur; Bundesregister Ladesäulen"
+    },
+    {
+      "nr": 4, "role": "Lage", "type": "bars",
+      "statement": "Die Niederlande haben das dichteste und am besten ausgelastete Ladenetz",
+      "data": "Ladepunkte je 1.000 Einwohner: Niederlande 12,1, Frankreich 2,9, Deutschland 2,4. Auslastung: Niederlande 21 %, Frankreich 14 %, Deutschland 12 %.",
+      "source": "Ladepunkte je 1.000 Einwohner (1. Juli 2026) und Auslastung (2025) · Quellen: Europäische Beobachtungsstelle für Ladeinfrastruktur; Betreiberbefragung 2025"
+    },
+    {
+      "nr": 5, "role": "Lage", "type": "columns",
+      "statement": "Bis 2030 will Deutschland seine Ladepunkte vervierfachen",
+      "data": "Ladepunkte in Tsd., 2026 (Ist) / 2030 (Ziel): Deutschland 201,6 / 800; Frankreich 196 / 400; Niederlande 218,4 / 350. Deutschland: Faktor ca. 4. Ziele, keine Prognosen.",
+      "source": "Öffentliche Ladepunkte in Tsd., 2030 = politisches Ziel · Quelle: Nationaler Ausbauplan Ladeinfrastruktur 2030; Ausbaupläne Frankreichs und der Niederlande"
+    },
+    {
+      "nr": 6, "role": "Lage", "type": "hero",
+      "statement": "Die Auslastung liegt in Deutschland bei 12 %",
+      "data": "Auslastung 2025: Deutschland 12 %, Frankreich 14 %, Niederlande 21 %.",
+      "source": "Anteil der Zeit, in der geladen wird, Jahresmittel 2025 · Quelle: Betreiberbefragung Ladeinfrastruktur 2025"
+    },
+    {
+      "nr": 7, "role": "Ursachen", "type": "circles",
+      "statement": "Ein Schnellladepunkt liefert am Tag siebenmal so viel Strom wie ein Normalladepunkt",
+      "data": "Strommenge je Ladepunkt und Tag in Deutschland: Schnellladepunkt 148 kWh, Normalladepunkt 21 kWh. Faktor ca. 7.",
+      "source": "Abgegebene Strommenge je Ladepunkt und Tag, Deutschland 2025 · Quelle: Betreiberbefragung Ladeinfrastruktur 2025"
+    },
+    {
+      "nr": 8, "role": "Ursachen", "type": "kpis",
+      "statement": "An 23 von 50 getesteten deutschen Rastanlagen fehlt der Schnelllader",
+      "data": "Rastanlagen ohne Schnelllader ab 150 kW, je Land 50 getestet: Deutschland 23, Frankreich 9, Niederlande 2.",
+      "source": "Autobahn-Rastanlagen ohne Schnelllader ab 150 kW, 50 je Land getestet · Quelle: Automobilclub-Ladetest Autobahn, Sommer 2026"
+    },
+    {
+      "nr": 9, "role": "Ursachen", "type": "kpis",
+      "statement": "Schnellladeparks warten in Deutschland 14 Monate auf den Netzanschluss",
+      "data": "Wartezeit Netzanschluss: Deutschland 14 Monate, Frankreich 8 Monate. 866 Verteilnetzbetreiber mit eigenem Antragsverfahren. 41 % der Schnellladeparks 2025 verspätet am Netz.",
+      "source": "Monate vom Antrag bis zum Netzanschluss, Mittel 2025 · Quelle: Verband kommunaler Netzbetreiber, Anschlussmonitor 2025"
+    },
+    {
+      "nr": 10, "role": "Ursachen", "type": "table",
+      "statement": "Deutschland hat die stärksten Ladepunkte, aber die teuersten und leersten",
+      "data": "Leistung je Ladepunkt / Auslastung / Preis Schnellladen / Netzanschluss: Deutschland 36,7 kW / 12 % / 64 ct/kWh / 14 Monate; Frankreich 31,1 kW / 14 % / 49 ct/kWh / 8 Monate; Niederlande 19,2 kW / 21 % / 58 ct/kWh / 10 Monate.",
+      "source": "Stand 2025/2026 · Quellen: Bundesregister Ladesäulen; Betreiberbefragung 2025; Marktwächter Ladepreise; Anschlussmonitor 2025"
+    },
+    {
+      "nr": 11, "role": "Lage", "type": "timeline",
+      "statement": "Die EU verlangt bis 2030 alle 60 km einen Schnellladepark",
+      "data": "April 2024: Kartenzahlung an neuen Schnellladern wird Pflicht (erledigt). Dezember 2025: Kernnetz, alle 60 km ein Ladepark mit 400 kW (erledigt). Dezember 2027: Kernnetz, 600 kW je Ladepark (geplant). Dezember 2030: Gesamtnetz, alle 60 km ein Ladepark mit 300 kW (geplant).",
+      "source": "Gefüllt = erledigt, offen = geplant · Quelle: EU-Ladeverordnung, Zeitplan"
+    },
+    {
+      "nr": 12, "role": "Fazit", "type": "compare",
+      "statement": "Der nächste Euro gehört an die Achsen, nicht in die Fläche",
+      "data": "Normalladen in der Fläche: rund 9.000 € je Ladepunkt, 21 kWh je Tag, Auslastung 11 %. Schnellladen an den Achsen: rund 120.000 € je Ladepunkt, 148 kWh je Tag, Auslastung 17 %. 23 Rastanlagen ohne Schnelllader.",
+      "source": "Deutschland 2025 · Quellen: Betreiberbefragung Ladeinfrastruktur 2025; Automobilclub-Ladetest Autobahn, Sommer 2026"
+    },
+    {
+      "nr": 13, "role": "Fazit", "type": "conclusion",
+      "statement": "Nicht die Zahl der Ladepunkte zählt, sondern Leistung am richtigen Ort",
+      "data": "1) +133.600 Ladepunkte seit 2022, Ziel 800.000. 2) 12 % Auslastung, Niederlande 21 %. 3) 23 von 50 Rastanlagen ohne Schnelllader.",
+      "source": "Quellen: Europäische Beobachtungsstelle für Ladeinfrastruktur; Betreiberbefragung 2025; Automobilclub-Ladetest 2026"
+    },
+    {
+      "nr": 14, "role": "Anhang", "type": "sources",
+      "statement": "Ladepunkte, Leistung und Auslastung messen Verschiedenes",
+      "data": "Methodik: Anzahl, kW und kWh sind verschiedene Messgrößen. Werte für 2030 sind Ziele. Auslastung beruht auf Betreiberangaben. Rastanlagen-Test ist eine Stichprobe von 50 Anlagen je Land. Acht Quellen.",
+      "source": "Stand: Juli 2026"
+    }
+  ]
+}

@@ -11,6 +11,9 @@ Du schreibst die JSON-Spezifikation für genau eine Folie einer Präsentation. D
 - Zahlen in Texten schreibst du deutsch: 72,2 %, 1.250 MW, 285,9 Mrd. $.
 - Verwende nur Zahlen, die wörtlich in den Rohdaten stehen. Nichts schätzen, ableiten oder umrechnen. Fehlt ein Wert, schreibe `[__]` in den Text.
 - `category`: der Name der Gruppe, zu der ein Wert gehört (z. B. ein Land). Er bestimmt die Farbe. Verwende exakt die bereits vergebenen Kategorienamen, wenn dieselbe Gruppe gemeint ist.
+- Nur die ersten vier Kategorien eines Decks bekommen eine eigene Farbe, alle weiteren werden grau. Plane also höchstens vier Kategorien, die sich durch das Deck ziehen.
+- Beschriftungen (`label`) kurz halten, höchstens 28 Zeichen. `source` ist einzeilig, höchstens 140 Zeichen.
+- Große Zahlen in Karten (`kpis`, `hero`, `highlight`, `delta`, `heroFactor`) sind kurz: höchstens etwa 7 Zeichen im Feld `value`, die Einheit oder Erläuterung steht im Text daneben.
 - `variant`: "a" ist der Standard, "b" die Alternative (gespiegelt oder mit Hervorhebung). Wechsle im Deck ab.
 - Optionale Teile (`highlight`, `delta`, `heroFactor`, `badge`, `forecast`, `highlightRow`) sind `null`, wenn die Rohdaten nichts Passendes hergeben.
 - Icons nur aus dieser Liste: {{icons}}

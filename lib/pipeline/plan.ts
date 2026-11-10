@@ -11,7 +11,7 @@ const row = z.object({
   statement: z.string().trim().min(10).max(90).describe("Die eine Aussage der Folie als ganzer Satz; wird zum Folientitel"),
   type: z.enum(slideTypes as [SlideType, ...SlideType[]]).describe("Folientyp passend zum Datentyp"),
   data: z.string().trim().max(900).describe("Alle Zahlen und Fakten für diese Folie, wörtlich aus den Rohdaten, mit Einheit; fehlende Werte als [__]"),
-  source: z.string().trim().max(200).describe("Messgröße, Stand und Quelle"),
+  source: z.string().trim().max(140).describe("Messgröße, Stand und Quelle"),
 });
 export const planSchema = z.object({
   keyMessages: z.array(z.string().trim().min(10).max(200)).min(3).max(5).describe("3–5 Kernbotschaften"),

@@ -101,7 +101,7 @@ export default function Home() {
     finally {setExporting(false);}
   }
   return <main>
-    <header className="topbar"><a className="brand" href="/" aria-label="Slide Studio Startseite"><span className="brand-icon">s.</span> slide studio<span className="tag">LOCAL</span></a><span className="top-note">Deine Ideen. Dein Mac.</span></header>
+    <header className="topbar"><a className="brand" href="/" aria-label="Slide Studio Startseite"><span className="brand-icon">s.</span> slide studio<span className="tag">LOCAL</span></a><span className="top-note">Deine Ideen. Dein Mac. · <a href="/v2">Neuer Generator (v2)</a></span></header>
     <section className="hero"><p className="eyebrow">VON DER ERSTEN IDEE ZUR LETZTEN FOLIE</p><h1>Gedanken sortieren.<br/><span>Geschichten erzählen.</span></h1><p>Dein lokales Studio für klare Präsentationen.<br/>Briefing rein. Gemeinsam verfeinern. PowerPoint raus.</p></section>
     <div className="workspace">
       <aside className="panel">

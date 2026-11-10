@@ -1,0 +1,99 @@
+{
+  "keyMessages": [
+    "Die Kunden wandern ab vom Telefon: 46 % statt 68 % im Jahr 2021.",
+    "Der Chat ist billig, löst aber zu wenig: 61 % Erstlösungsquote, 34 % Folgeanrufe.",
+    "Erst den Chat reparieren: Folgeanrufe von 34 % auf 20 % senken."
+  ],
+  "slides": [
+    {
+      "nr": 1,
+      "role": "Einstieg",
+      "type": "title",
+      "statement": "Der Chat spart weniger, als er verspricht",
+      "data": "Stadtwerke Lindental, Jahreszahlen 2025. Drei Blickwinkel: Kanäle, Kosten, Lösungsquote. Stand: Januar 2026.",
+      "source": "Stand: Januar 2026 · Quellen im Anhang"
+    },
+    {
+      "nr": 2,
+      "role": "Lage",
+      "type": "kpis",
+      "statement": "1,24 Mio. Anfragen: Der Service wächst, die Wartezeit verfehlt das Ziel",
+      "data": "Anfragen 2025: 1,24 Mio., +5 % gegenüber 2024. Erstlösungsquote 78 %. Wartezeit am Telefon 4:35 Minuten, Ziel unter 3 Minuten. Zufriedenheit 4,1 von 5 Punkten.",
+      "source": "Kennzahlen 2025 · Quellen: Stadtwerke Lindental, Service-Jahresbericht 2025; Kundenbefragung 2025"
+    },
+    {
+      "nr": 3,
+      "role": "Lage",
+      "type": "donut",
+      "statement": "Fast jede zweite Anfrage kommt noch per Telefon",
+      "data": "Anteil an allen Anfragen 2025: Telefon 46 %, E-Mail 22 %, Chat 19 %, Self-Service 13 %.",
+      "source": "Anteil an allen Anfragen 2025 · Quelle: Stadtwerke Lindental, Service-Jahresbericht 2025"
+    },
+    {
+      "nr": 4,
+      "role": "Lage",
+      "type": "trend",
+      "statement": "Seit 2021 hat das Telefon 22 Prozentpunkte verloren",
+      "data": "Anteil 2021 / 2022 / 2023 / 2024 / 2025: Telefon 68 % / 63 % / 57 % / 51 % / 46 %; Chat 4 % / 8 % / 12 % / 16 % / 19 %; Self-Service 5 % / 6 % / 8 % / 11 % / 13 %. Telefon: 22 Prozentpunkte verloren, Chat: 15 gewonnen.",
+      "source": "Anteil an allen Anfragen, 2021 bis 2025 · Quelle: Stadtwerke Lindental, Service-Jahresbericht 2025"
+    },
+    {
+      "nr": 5,
+      "role": "Ursachen",
+      "type": "bars",
+      "statement": "Ein Anruf kostet zweieinhalbmal so viel wie ein Chat",
+      "data": "Kosten je Kontakt 2025: Telefon 7,80 €, E-Mail 4,90 €, Chat 3,10 €, Self-Service 0,40 €. Anruf gegenüber Chat: rund 2,5-mal.",
+      "source": "Vollkosten je bearbeiteter Anfrage 2025 · Quelle: Stadtwerke Lindental, Kostenrechnung Kundenservice 2025"
+    },
+    {
+      "nr": 6,
+      "role": "Wendepunkt",
+      "type": "hero",
+      "statement": "Doch jede dritte Chat-Anfrage landet am Ende am Telefon",
+      "data": "34 % der Chat-Anfragen bleiben ungelöst und führen binnen 48 Stunden zu einem Anruf (2024: 29 %).",
+      "source": "Chat-Anfragen mit Anruf binnen 48 Stunden · Quelle: Stadtwerke Lindental, Kontaktanalyse 2025"
+    },
+    {
+      "nr": 7,
+      "role": "Fazit",
+      "type": "compare",
+      "statement": "Erst den Chat reparieren, dann die Warteschleife",
+      "data": "Rückruf statt Warteschleife: 60.000 € Investition, Wartezeit unter 3 Minuten, keine Wirkung auf die Kosten. Chat reparieren: 180.000 € Investition, Folgeanrufe von 34 % auf 20 %, weniger doppelte Kontakte.",
+      "source": "Quelle: Stadtwerke Lindental, Projektanträge Kundenservice 2026"
+    },
+    {
+      "nr": 8,
+      "role": "Fazit",
+      "type": "conclusion",
+      "statement": "Der Chat entlastet das Telefon erst, wenn er Anliegen wirklich löst",
+      "data": "1) 46 % statt 68 % im Jahr 2021. 2) 61 % Erstlösungsquote, 34 % Folgeanrufe. 3) Folgeanrufe von 34 % auf 20 % senken.",
+      "source": "Quellen: Stadtwerke Lindental, Service-Jahresbericht 2025; Kontaktanalyse 2025; Projektanträge 2026"
+    },
+    {
+      "nr": 9,
+      "role": "Anhang",
+      "type": "sources",
+      "statement": "Anteile und Kosten stammen aus getrennten Auswertungen",
+      "data": "Methodik: Anteile (%) und Kosten (€) sind verschiedene Messgrößen. Kosten je Kontakt sind Vollkosten. Folgeanruf = Anruf desselben Kunden binnen 48 Stunden zum selben Thema. Fünf Quellen.",
+      "source": "Stand: Januar 2026"
+    }
+  ],
+  "changes": [
+    {
+      "nr": 4,
+      "reason": "Die Folie hatte zwei Aussagen und zwei Messgrößen (Anteile in %, Kosten in €). Sie zeigt jetzt nur die Zeitreihe der Anteile; die Kosten bekommen Folie 5."
+    },
+    {
+      "nr": 5,
+      "reason": "Neu: Die Kosten je Kontakt sind eine Rangfolge in Euro und stehen als Balken (bars) auf einer eigenen Folie."
+    },
+    {
+      "nr": 6,
+      "reason": "„Der Chat hat ein Qualitätsproblem“ war vage, obwohl die Zahl vorliegt. Der Titel nennt jetzt den Befund: 34 %, also jede dritte Chat-Anfrage, endet am Telefon."
+    },
+    {
+      "nr": 9,
+      "reason": "Die Folie für Methodik und Quellen fehlte. Sie steht jetzt am Ende, das Fazit ist damit die vorletzte Folie."
+    }
+  ]
+}

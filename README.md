@@ -1,50 +1,145 @@
 # Slide Studio
 
-Lokales Präsentationsstudio für macOS: Next.js, React, TypeScript, ein eigener kleiner Agent und PptxGenJS. Ollama ist der gemeinsame Zugang zu lokalen GGUF- und MLX-Modellen. Ein zusätzlicher MLX-Server ist nicht erforderlich.
+Lokales Präsentationsstudio für macOS. Lokale Modelle (Ollama) entscheiden nur über Inhalt und Folientyp; gezeichnet wird ausschließlich von deterministischem Code. Masterformat ist HTML auf einer festen Leinwand von 1920×1080 px. Daraus entstehen Vorschau, Präsentationsmodus, PDF und PPTX.
 
-## Schnellstart
-
-```bash
-cd ~/Sources/tests/slide-studio
-npm ci
-cp -n .env.example .env.local
-npm run dev
+```text
+Rohdaten → STORYLINE → ART DIRECTOR → SPEC (JSON je Folie) → RENDER (HTML) → QA → FIX
+                LLM          LLM            LLM                  Code       Code + Vision-LLM   LLM
 ```
 
-[Studio öffnen](http://127.0.0.1:3000). Vollständige Einrichtung, MLX-Hinweise und Fehlerbehebung: [SETUP.md](SETUP.md).
+## Einrichtung
 
-## Enthalten
+```bash
+npm ci
+npx playwright install chromium     # einmalig, ca. 150 MB
+cp -n .env.example .env.local       # nur für den alten Generator nötig
+```
 
-- Responsives deutsches Frontend mit live übertragenen Arbeitsschritten, Laufzeit, Verbindungssignal und Abbrechen.
-- Auswahl der installierten lokalen Ollama-Textmodelle einschließlich Anzeige des MLX-Runners. Cloud-Aliasse sind gesperrt.
-- Eigenständiger Agent: Quellen sammeln → Entwurf → Schema-/Quellenprüfung → maximal eine Korrektur.
-- TXT-, Markdown-, CSV-, JSON- und PDF-Uploads, mit transparenten Größen-/Textgrenzen.
-- Optionale Brave-Websuche; nur der separat eingegebene Suchbegriff wird extern gesendet.
-- Folientexte und Sprechernotizen bearbeiten; Export als editierbare PowerPoint mit Quellenanhang.
-- Demo ohne Modellserver zum Prüfen von Oberfläche und Export.
+Voraussetzungen: Node ≥ 22.13, Ollama mit den in `config.yaml` genannten Modellen. Alles läuft offline; beim Rendern gibt es keine externen Requests.
+
+## Aufruf
+
+```bash
+# Rohdaten → Präsentation (alle Schritte, ohne manuellen Eingriff)
+npm run generate -- tests/fixtures/ki-rechenmacht-rohdaten.md --theme all --out output/mein-lauf
+
+# Fertige Spezifikation ohne Modell rendern (Lint, Screenshots, Exporte)
+npm run render -- tests/fixtures/deck-example.json --theme editorial --out output/demo
+
+# Vorschau, Editor und Präsentationsmodus
+npm run dev            # http://127.0.0.1:3000/v2
+```
+
+Optionen von `generate`:
+
+| Option | Bedeutung |
+|---|---|
+| `--theme dark-tech\|editorial\|corporate\|all` | Theme, Standard aus `config.yaml` |
+| `--out output/<lauf>` | Laufverzeichnis, Standard ist ein Zeitstempel |
+| `--from storyline\|art_director\|spec\|render` | Ab diesem Schritt neu rechnen; frühere Schritte werden aus dem Laufverzeichnis gelesen |
+| `--no-vision` | Sichtprüfung auslassen (der DOM-Lint läuft immer) |
+| `--no-export` | Kein HTML/PDF/PPTX schreiben |
+
+### Ergebnis eines Laufs
+
+```text
+output/<lauf>/01-storyline.json       Kernbotschaften und Planungstabelle
+output/<lauf>/02-art-director.json    überarbeitete Planung mit Begründungen
+output/<lauf>/03-spec.json            JSON-Spezifikation aller Folien
+output/<lauf>/pipeline.log            jeder Modellaufruf mit vollständiger Antwort
+output/<lauf>/<theme>/04-render.html  gerenderte Folien (letzte Runde)
+output/<lauf>/<theme>/05-qa-roundN.json, 06-fix-roundN.json
+output/<lauf>/<theme>/preview/NN.png  Screenshot jeder Folie
+output/<lauf>/<theme>/deck.json       endgültige Spezifikation
+output/<lauf>/<theme>/qa-report.json  alle Befunde
+output/<lauf>/<theme>/deck.html       eigenständige Präsentation (offline, eine Datei)
+output/<lauf>/<theme>/deck.pdf, deck.pptx
+```
+
+Die Spezifikation hat kein Theme: die Schritte 1–3 laufen einmal, Rendern, QA und FIX je Theme.
+
+### Präsentieren
+
+`deck.html` öffnen (oder in `/v2` „Präsentieren"). Pfeiltasten, Leertaste oder Klick blättern, `F` schaltet Vollbild, `P` öffnet die Presenter-View in einem zweiten Fenster (aktuelle Folie, nächste Folie, Notizen, Uhr).
+
+## Konfiguration (`config.yaml`)
+
+- `models`: Modell je Schritt (`storyline`, `art_director`, `spec`, `fix`, `vision_qa`).
+- `steps.<schritt>`: `temperature`, `think`, `timeout_s` (Abbruch, wenn so lange kein Token kommt), `retries` (Versuche bei ungültiger Antwort), `keep_alive`, `num_ctx`, `max_tokens`.
+- `qa`: `vision` (Sichtprüfung an/aus), `fix_rounds`, `max_words`.
+- `images`: generierte Bilder für Titelfolien, standardmäßig aus (siehe unten).
+
+Die Pipeline bündelt Aufrufe je Modell: erst alle Sichtprüfungen einer Runde, dann alle Korrekturen. Nach einer Korrektur werden nur die geänderten Folien erneut angesehen.
+
+## Qualitätsprüfung
+
+1. **DOM-Lint** (immer, in Chromium auf den gerenderten Folien): Textüberlauf, Überlappung von Texten, Elemente außerhalb der Ränder, mehr als 40 sichtbare Wörter, fehlende Quelle oder Notizen, gleicher Folientyp wie die Vorgängerfolie, Kontrast unter 4,5:1 (unter 40 px) bzw. 3:1 (ab 40 px). `table` und `sources` sind vom Wortlimit ausgenommen; sie sind durch ihr Schema begrenzt.
+2. **Sichtprüfung** (Vision-Modell, ein Screenshot je Aufruf): meldet nur echte Fehler als JSON.
+3. **Inhaltsprüfung im SPEC-Schritt**: Zahlen müssen wörtlich in den Rohdaten stehen, Texte nutzen das deutsche Zahlenformat, Titel sind Aussagen.
+
+FIX korrigiert nur betroffene Folien und darf keine Zahlen ändern; eine Korrektur, die Zahlen ändert, wird verworfen. Einen Folientyp wechseln oder eine Folie teilen kann FIX nicht.
+
+## Generierte Bilder (optional)
+
+```bash
+npm run images:setup -- --check   # Status: venv, mflux, Modelle, Gewichte
+npm run images:setup              # lädt die Gewichte des konfigurierten Modells (flux2-klein-4b: ca. 16 GB)
+```
+
+Danach `images.enabled: true` in `config.yaml`. Bilder gibt es nur für Titelfolien, sie werden nach den LLM-Schritten erzeugt (die Sprachmodelle werden vorher entladen) und unter `.cache/images/` nach Prompt, Modell, Seed und Größe abgelegt, sodass Korrekturläufe nichts neu erzeugen. Fehlt der Provider, fehlen die Gewichte oder läuft die Erzeugung in den Timeout, bleibt die SVG-Illustration und der `qa-report` bekommt eine Warnung. Der Provider `ollama` ist nur ein Platzhalter, bis Ollama Bildmodelle über die API anbietet.
 
 ## Aufbau
 
 ```text
-app/page.tsx                 Oberfläche, Streaming-Fortschritt, Bearbeitung
-app/globals.css              Layout für Desktop und schmale Bildschirme
-app/api/status/route.ts      Lokale Modelle und Websuche-Verfügbarkeit
-app/api/generate/route.ts    Upload + Agent + NDJSON-Ereignisstream
-app/api/export/route.ts      PowerPoint-Download
-lib/agent.ts                Agent mit begrenzter Korrekturschleife
-lib/providers.ts            Lokale Ollama-Schnittstelle, inklusive MLX
-lib/uploads.ts              Textextraktion und Dateigrenzen
-lib/research.ts             Optionale Brave-Suchauszüge
-lib/schema.ts               Eingabe- und Ausgabeverträge
-lib/http.ts                 Lokale Zugriffskontrolle und Größenlimit
-lib/pptx.ts                 Editierbare 16:9-Folien
- tests/                     Automatisierte Prüfungen
+themes.json                 Design-Tokens: drei Themes, Typo-Skala, Raster
+config.yaml                 Modelle, Schritte, QA, Bilder
+prompts/*.md                System-Prompt je Schritt; prompts/examples/ enthält die Musterbeispiele
+assets/fonts|icons|illustrations   lokale Schriften (woff2), Lucide-Icons, 12 SVG-Illustrationen
+lib/deck/schema.ts          zod-Schema je Folientyp, Icon- und Illustrations-Whitelist
+lib/deck/slides.tsx         ein Template je Folientyp
+lib/deck/charts.ts          ECharts als statisches SVG
+lib/deck/slide.css          Leinwand, Raster, Typo-Skala
+lib/deck/theme.ts           Tokens → CSS-Variablen, Zahlenformat, Kategorie → Farbe
+lib/deck/render.tsx         Spezifikation → HTML
+lib/deck/player.ts          Präsentationsmodus und eigenständiger HTML-Export
+lib/qa.ts                   DOM-Lint, Screenshots
+lib/export.ts               PDF, PPTX (Stufe 1: Bild je Folie plus Notizen); Schnittstelle für Stufe 2
+lib/images.ts               Bild-Provider
+lib/pipeline/               llm.ts (Ollama), plan.ts (Planungstabelle), steps.ts (LLM-Schritte), run.ts (Ablauf)
+scripts/                    generate.ts, render.ts, illustrations.ts, images-setup.ts
+app/v2, app/api/v2          Vorschau, Editor, Exporte
 ```
+
+## Neuen Folientyp hinzufügen
+
+1. `lib/deck/schema.ts`: Schema in `slideSchemas` ergänzen (gemeinsame Felder über `...base`, optionale Teile als `nullable`) und in die `discriminatedUnion` aufnehmen.
+2. `lib/deck/slides.tsx`: Template in `templates` ergänzen. Layout nur mit Flexbox/Grid, jedes Textelement bekommt `data-qa="<feldname>"`, nur die fünf Schriftgrößen der Skala.
+3. `lib/deck/slide.css`: Stile für `.t-<typ>`, Variante `b` über `.v-b`.
+4. `tests/fixtures/deck-example.json`: eine Beispielfolie. Die Tests verlangen ein Beispiel je Typ und prüfen es in allen Themes mit dem Lint.
+5. `prompts/slide-types.md`: eine Zeile, wofür der Typ passt; dazu ein Beispiel in `prompts/examples/a/deck.json`.
+
+## Neues Theme hinzufügen
+
+1. `themes.json`: Eintrag unter `themes` mit denselben Schlüsseln wie die vorhandenen (`glow` ist optional und erzeugt den radialen Verlauf).
+2. Schrift als `assets/fonts/<name-in-kleinbuchstaben-mit-bindestrich>.woff2` ablegen, falls sie neu ist.
+3. `npm test`: der Lint prüft die Beispielfolien auch im neuen Theme, unter anderem den Kontrast aller Textfarben.
+
+Kategoriefarben (`cat`) und `neutral` werden nur für Flächen verwendet; Beschriftungen stehen immer in Textfarbe.
+
+## Tests
+
+```bash
+npm test          # Schemas, Templates (Render + Lint je Typ und Theme), Pipeline mit nachgebildetem Modell, Exporte, Bilder
+npm run check     # Typecheck, Tests, Build
+```
+
+## Alter Generator
+
+Der ursprüngliche Generator (ein Modellaufruf, native PowerPoint-Folien) bleibt unter `/` erreichbar, bis der neue abgenommen ist: `app/page.tsx`, `app/api/generate`, `app/api/export`, `lib/agent.ts`, `lib/schema.ts`, `lib/pptx.ts`. Einrichtung dazu in [SETUP.md](SETUP.md).
 
 ## Grenzen
 
-Dies ist ein funktionsfähiger erster Entwicklungsstand. Die Vorschau ist schematisch. Es gibt noch keine freie Layoutgestaltung, Bildgenerierung, OCR, DOCX-/PPTX-Import oder visuelle KI-Abnahme. Die Quellenprüfung validiert IDs, nicht die faktische Wahrheit. Webrecherche nutzt Suchauszüge, keine vollständigen Webseiten. Entwürfe bleiben nur im Arbeitsspeicher des Browsers: vor Neuladen exportieren. Die Anwendung ist für einen Nutzer auf diesem Mac ausgelegt, ohne öffentliche Freigabe oder Anmeldung.
-
-## Herkunft
-
-Neu aufgebaut am 10.11.2026: Das in der früheren ChatGPT-Sitzung genannte `/mnt/data/slide-studio-starter.zip` und dessen Quellordner waren in dieser lokalen Sitzung nicht zugänglich. Es wurde kein ZIP heruntergeladen. Es wurde kein GitHub-Repository angelegt oder veröffentlicht.
+- PPTX ist Stufe 1: optisch identisch, aber nicht editierbar. Die Schnittstelle für den hybriden Export (Stufe 2) ist in `lib/export.ts` vorbereitet, nicht gebaut.
+- Diagrammtexte werden beim Rendern ohne Browser gesetzt; ihre Breite wird geschätzt. Der DOM-Lint misst das Ergebnis im Browser und meldet Abweichungen.
+- Die neue Pipeline nutzt keine Websuche und liest Rohdaten als Text (Markdown, TXT).
+- Die Anwendung ist für einen Nutzer auf diesem Rechner gedacht, ohne Anmeldung.

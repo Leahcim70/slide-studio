@@ -1,0 +1,75 @@
+[
+  {
+    "slide": {
+      "id": "s03", "type": "donut", "variant": "a",
+      "eyebrow": "02 · Verkehrsmittel",
+      "title": "In Hafenstedt wird inzwischen jeder vierte Weg der Einwohner mit dem Fahrrad zurückgelegt",
+      "unit": "%",
+      "data": [
+        {"label": "Auto", "value": 41, "category": "Auto"},
+        {"label": "Fahrrad", "value": 25, "category": "Fahrrad"},
+        {"label": "Zu Fuß", "value": 19, "category": "Zu Fuß"},
+        {"label": "Bus und Bahn", "value": 15, "category": "Bus und Bahn"}
+      ],
+      "center": {"value": "25 %", "label": "aller Wege mit dem Fahrrad"},
+      "highlight": {"value": "+7", "text": "Prozentpunkte mehr als 2019, weil die Stadt 38 km geschützte Radwege gebaut und zwei Brücken für Räder geöffnet hat."},
+      "source": "Anteil an allen Wegen der Einwohner 2025 · Quelle: Stadt Hafenstedt, Mobilitätsbefragung 2025",
+      "notes": "Ein Viertel aller Wege wird in Hafenstedt mit dem Fahrrad zurückgelegt. Das Auto liegt mit 41 Prozent weiter vorn. Zu Fuß sind es 19 Prozent, mit Bus und Bahn 15 Prozent."
+    },
+    "issues": [
+      {"slideId":"s03","rule":"words","element":"slide","message":"42 sichtbare Wörter (höchstens 40). Text kürzen, Erklärungen in die Notizen."}
+    ],
+    "fixed": {
+      "id": "s03", "type": "donut", "variant": "a",
+      "eyebrow": "02 · Verkehrsmittel",
+      "title": "In Hafenstedt wird inzwischen jeder vierte Weg der Einwohner mit dem Fahrrad zurückgelegt",
+      "unit": "%",
+      "data": [
+        {"label": "Auto", "value": 41, "category": "Auto"},
+        {"label": "Fahrrad", "value": 25, "category": "Fahrrad"},
+        {"label": "Zu Fuß", "value": 19, "category": "Zu Fuß"},
+        {"label": "Bus und Bahn", "value": 15, "category": "Bus und Bahn"}
+      ],
+      "center": {"value": "25 %", "label": "aller Wege mit dem Fahrrad"},
+      "highlight": {"value": "+7", "text": "Prozentpunkte mehr als 2019."},
+      "source": "Anteil an allen Wegen der Einwohner 2025 · Quelle: Stadt Hafenstedt, Mobilitätsbefragung 2025",
+      "notes": "Ein Viertel aller Wege wird in Hafenstedt mit dem Fahrrad zurückgelegt. Das Auto liegt mit 41 Prozent weiter vorn. Zu Fuß sind es 19 Prozent, mit Bus und Bahn 15 Prozent. Der Radanteil liegt 7 Prozentpunkte über dem Wert von 2019, weil die Stadt seither 38 Kilometer geschützte Radwege gebaut und zwei Brücken für Räder geöffnet hat."
+    }
+  },
+  {
+    "slide": {
+      "id": "s05", "type": "bars", "variant": "a",
+      "eyebrow": "04 · Unfallschwerpunkte",
+      "title": "An drei Kreuzungen passierten 2025 zusammen 74 Radunfälle",
+      "unit": "",
+      "items": [
+        {"label": "Kreuzung Hafenstraße/Alter Zollspeicher", "value": 31, "category": "Radunfälle", "badge": null},
+        {"label": "Kreuzung Bahnhofsplatz/Lindenallee Nord", "value": 24, "category": "Radunfälle", "badge": null},
+        {"label": "Kreisverkehr am Wilhelm-Brandt-Ufer", "value": 19, "category": "Radunfälle", "badge": null}
+      ],
+      "heroFactor": {"value": "74", "text": "von 221 Radunfällen im Stadtgebiet."},
+      "source": "Polizeilich erfasste Radunfälle 2025 · Quelle: Stadt Hafenstedt, Unfallatlas 2025",
+      "notes": "Drei Knotenpunkte fallen heraus. An der Kreuzung Hafenstraße und Alter Zollspeicher gab es 31 Radunfälle, am Bahnhofsplatz 24 und am Kreisverkehr am Wilhelm-Brandt-Ufer 19. Zusammen sind das 74 von 221 Radunfällen im Stadtgebiet, also jeder dritte."
+    },
+    "issues": [
+      {"slideId":"s05","rule":"overflow","element":"chart:Kreuzung Hafenstraße/Alt","message":"Diagrammbeschriftung „Kreuzung Hafenstraße/Alter Zollspeicher\" ragt aus dem Diagramm. Beschriftung kürzen."},
+      {"slideId":"s05","rule":"margin","element":"chart:Kreuzung Hafenstraße/Alt","message":"Element liegt außerhalb der Ränder."},
+      {"slideId":"s05","rule":"overflow","element":"chart:Kreuzung Bahnhofsplatz/L","message":"Diagrammbeschriftung „Kreuzung Bahnhofsplatz/Lindenallee Nord\" ragt aus dem Diagramm. Beschriftung kürzen."},
+      {"slideId":"s05","rule":"margin","element":"chart:Kreuzung Bahnhofsplatz/L","message":"Element liegt außerhalb der Ränder."}
+    ],
+    "fixed": {
+      "id": "s05", "type": "bars", "variant": "a",
+      "eyebrow": "04 · Unfallschwerpunkte",
+      "title": "An drei Kreuzungen passierten 2025 zusammen 74 Radunfälle",
+      "unit": "",
+      "items": [
+        {"label": "Hafenstraße", "value": 31, "category": "Radunfälle", "badge": null},
+        {"label": "Bahnhofsplatz", "value": 24, "category": "Radunfälle", "badge": null},
+        {"label": "Brandt-Ufer", "value": 19, "category": "Radunfälle", "badge": null}
+      ],
+      "heroFactor": {"value": "74", "text": "von 221 Radunfällen im Stadtgebiet."},
+      "source": "Polizeilich erfasste Radunfälle 2025 · Quelle: Stadt Hafenstedt, Unfallatlas 2025",
+      "notes": "Drei Knotenpunkte fallen heraus. An der Kreuzung Hafenstraße und Alter Zollspeicher gab es 31 Radunfälle, am Bahnhofsplatz 24 und am Kreisverkehr am Wilhelm-Brandt-Ufer 19. Zusammen sind das 74 von 221 Radunfällen im Stadtgebiet, also jeder dritte."
+    }
+  }
+]

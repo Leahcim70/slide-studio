@@ -19,7 +19,7 @@
       "type": "donut",
       "statement": "Drei Länder stellen 55 % aller öffentlichen Ladepunkte der EU",
       "data": "Anteil an den öffentlichen Ladepunkten der EU: Niederlande 19,5 %, Deutschland 18,0 %, Frankreich 17,5 %, übrige EU 45,0 %. Zusammen 55 % der Ladepunkte, aber nur 38 % der EU-Bevölkerung.",
-      "source": "Anteil an den öffentlichen Ladepunkten der EU, 1. Juli 2026 · Quelle: Europäische Beobachtungsstelle für Ladeinfrastruktur, Länderbericht 2026"
+      "source": "Anteil an den öffentlichen Ladepunkten der EU, 1. Juli 2026 · Quelle: Europ. Beobachtungsstelle für Ladeinfrastruktur, Länderbericht 2026"
     },
     {
       "nr": 3,
@@ -43,7 +43,7 @@
       "type": "columns",
       "statement": "Bis 2030 will Deutschland seine Ladepunkte vervierfachen",
       "data": "Ladepunkte in Tsd., 2026 (Ist) / 2030 (Ziel): Deutschland 201,6 / 800; Frankreich 196 / 400; Niederlande 218,4 / 350. Deutschland: Faktor ca. 4. Ziele, keine Prognosen.",
-      "source": "Öffentliche Ladepunkte in Tsd., 2030 = politisches Ziel · Quelle: Nationaler Ausbauplan Ladeinfrastruktur 2030; Ausbaupläne Frankreichs und der Niederlande"
+      "source": "Öffentliche Ladepunkte in Tsd., 2030 = politisches Ziel · Quellen: nationale Ausbaupläne der drei Länder bis 2030"
     },
     {
       "nr": 6,
@@ -59,7 +59,7 @@
       "type": "circles",
       "statement": "Ein Schnellladepunkt liefert am Tag siebenmal so viel Strom wie ein Normalladepunkt",
       "data": "Strommenge je Ladepunkt und Tag in Deutschland: Schnellladepunkt 148 kWh, Normalladepunkt 21 kWh. Faktor ca. 7.",
-      "source": "Abgegebene Strommenge je Ladepunkt und Tag, Deutschland 2025 · Quelle: Betreiberbefragung Ladeinfrastruktur 2025"
+      "source": "Strommenge je Ladepunkt und Tag, Deutschland 2025 · Quelle: Betreiberbefragung Ladeinfrastruktur 2025"
     },
     {
       "nr": 8,
@@ -67,7 +67,7 @@
       "type": "dots",
       "statement": "An 23 von 50 getesteten deutschen Rastanlagen fehlt der Schnelllader",
       "data": "Rastanlagen ohne Schnelllader ab 150 kW, je Land 50 getestet: Deutschland 23, Frankreich 9, Niederlande 2.",
-      "source": "Autobahn-Rastanlagen ohne Schnelllader ab 150 kW, 50 je Land getestet · Quelle: Automobilclub-Ladetest Autobahn, Sommer 2026"
+      "source": "Rastanlagen ohne Schnelllader ab 150 kW, 50 je Land getestet · 1 Punkt = 1 Rastanlage · Quelle: Automobilclub-Ladetest, Sommer 2026"
     },
     {
       "nr": 9,
@@ -82,7 +82,7 @@
       "role": "Ursachen",
       "type": "table",
       "statement": "Deutschland hat die stärksten Ladepunkte, aber die teuersten und leersten",
-      "data": "Leistung je Ladepunkt / Auslastung / Preis Schnellladen / Netzanschluss: Deutschland 36,7 kW / 12 % / 64 ct/kWh / 14 Monate; Frankreich 31,1 kW / 14 % / 49 ct/kWh / 8 Monate; Niederlande 19,2 kW / 21 % / 58 ct/kWh / 10 Monate.",
+      "data": "Deutschland / Frankreich / Niederlande: Anteil Schnellladepunkte 19 % / 15 % / 5 %; Leistung je Ladepunkt 36,7 kW / 31,1 kW / 19,2 kW; Auslastung 12 % / 14 % / 21 %; Preis Schnellladen 64 ct/kWh / 49 ct/kWh / 58 ct/kWh; Wartezeit Netzanschluss 14 Monate / 8 Monate / 10 Monate.",
       "source": "Stand 2025/2026 · Quellen: Bundesregister Ladesäulen; Betreiberbefragung 2025; Marktwächter Ladepreise; Anschlussmonitor 2025"
     },
     {

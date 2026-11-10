@@ -11,12 +11,12 @@ const base = {
   variant: z.enum(["a", "b"]).describe("a = Standard, b = Alternative (gespiegelt oder mit Hervorhebung)"),
   eyebrow: t(40).describe('Kleine Zeile über dem Titel, z. B. "02 · ENTWICKLUNG"'),
   title: t(90).min(1).describe("Kernaussage als ganzer Satz, kein Thema"),
-  source: t(200).describe("Messgröße, Stand und Quelle in einer Zeile"),
+  source: t(140).describe("Messgröße, Stand und Quelle in einer Zeile (einzeilig, höchstens 140 Zeichen)"),
   notes: t(1500).describe("Sprechernotizen, 3–5 vortragbare Sätze"),
 };
 const category = t(40).min(1).describe("Kategoriename, deckweit einheitlich (z. B. USA, China, EU)");
 const unit = t(12).describe('Einheit der Zahlen, z. B. "%", "GW", "Mrd. $"');
-const datum = z.object({label: t(40).min(1), value: z.number(), category});
+const datum = z.object({label: t(28).min(1), value: z.number(), category});
 const icon = z.enum(ICONS);
 // Optional parts are nullable instead of optional: simpler grammar for local structured output.
 const callout = z.object({value: t(16).min(1), text: t(120)}).nullable();

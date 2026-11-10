@@ -1,181 +1,481 @@
 {
   "slides": [
     {
-      "id": "s01", "type": "title", "variant": "a",
+      "id": "s01",
+      "type": "title",
+      "variant": "a",
       "eyebrow": "Öffentliches Laden 2026",
       "title": "Deutschland baut Ladepunkte am Bedarf vorbei",
       "subtitle": "Menge, Auslastung und Leistung: Deutschland, Frankreich und die Niederlande im Vergleich",
-      "pills": ["Menge", "Auslastung", "Leistung"],
+      "pills": [
+        "Menge",
+        "Auslastung",
+        "Leistung"
+      ],
       "illustration": "network",
       "source": "Stand: Juli 2026 · Quellen im Anhang",
       "notes": "Diese Präsentation vergleicht das öffentliche Ladenetz in Deutschland, Frankreich und den Niederlanden. Wir sehen uns drei Dinge an: wie viele Ladepunkte es gibt, wie stark sie genutzt werden und wie viel Leistung sie liefern. Am Ende steht eine Empfehlung, wohin der nächste Euro fließen sollte."
     },
     {
-      "id": "s02", "type": "donut", "variant": "a",
+      "id": "s02",
+      "type": "donut",
+      "variant": "a",
       "eyebrow": "01 · Verteilung",
       "title": "Drei Länder stellen 55 % aller öffentlichen Ladepunkte der EU",
       "unit": "%",
       "data": [
-        {"label": "Niederlande", "value": 19.5, "category": "Niederlande"},
-        {"label": "Deutschland", "value": 18, "category": "Deutschland"},
-        {"label": "Frankreich", "value": 17.5, "category": "Frankreich"},
-        {"label": "Übrige EU", "value": 45, "category": "Übrige EU"}
+        {
+          "label": "Niederlande",
+          "value": 19.5,
+          "category": "Niederlande"
+        },
+        {
+          "label": "Deutschland",
+          "value": 18,
+          "category": "Deutschland"
+        },
+        {
+          "label": "Frankreich",
+          "value": 17.5,
+          "category": "Frankreich"
+        },
+        {
+          "label": "Übrige EU",
+          "value": 45,
+          "category": "Übrige EU"
+        }
       ],
-      "center": {"value": "55 %", "label": "in drei Ländern"},
-      "highlight": {"value": "38 %", "text": "der EU-Bevölkerung leben in diesen drei Ländern."},
-      "source": "Anteil an den öffentlichen Ladepunkten der EU, 1. Juli 2026 · Quelle: Europäische Beobachtungsstelle für Ladeinfrastruktur, Länderbericht 2026",
+      "center": {
+        "value": "55 %",
+        "label": "in drei Ländern"
+      },
+      "highlight": {
+        "value": "38 %",
+        "text": "der EU-Bevölkerung leben in diesen drei Ländern."
+      },
+      "source": "Anteil an den öffentlichen Ladepunkten der EU, 1. Juli 2026 · Quelle: Europ. Beobachtungsstelle für Ladeinfrastruktur, Länderbericht 2026",
       "notes": "In der EU gibt es 1.120.000 öffentliche Ladepunkte. Die Niederlande stellen davon 19,5 Prozent, Deutschland 18 und Frankreich 17,5 Prozent. Zusammen sind das 55 Prozent, obwohl in diesen drei Ländern nur 38 Prozent der EU-Bevölkerung leben. Das öffentliche Laden ist also stark auf wenige Länder konzentriert."
     },
     {
-      "id": "s03", "type": "trend", "variant": "a",
+      "id": "s03",
+      "type": "trend",
+      "variant": "a",
       "eyebrow": "02 · Entwicklung",
       "title": "Deutschland hat seine Ladepunkte seit 2022 fast verdreifacht",
       "unit": "Tsd.",
       "series": [
-        {"label": "Niederlande", "category": "Niederlande", "points": [{"x": "2022", "y": 112}, {"x": "2023", "y": 139}, {"x": "2024", "y": 168}, {"x": "2025", "y": 194}, {"x": "2026", "y": 218.4}]},
-        {"label": "Deutschland", "category": "Deutschland", "points": [{"x": "2022", "y": 68}, {"x": "2023", "y": 98}, {"x": "2024", "y": 138}, {"x": "2025", "y": 171}, {"x": "2026", "y": 201.6}]},
-        {"label": "Frankreich", "category": "Frankreich", "points": [{"x": "2022", "y": 74}, {"x": "2023", "y": 101}, {"x": "2024", "y": 134}, {"x": "2025", "y": 167}, {"x": "2026", "y": 196}]}
+        {
+          "label": "Niederlande",
+          "category": "Niederlande",
+          "points": [
+            {
+              "x": "2022",
+              "y": 112
+            },
+            {
+              "x": "2023",
+              "y": 139
+            },
+            {
+              "x": "2024",
+              "y": 168
+            },
+            {
+              "x": "2025",
+              "y": 194
+            },
+            {
+              "x": "2026",
+              "y": 218.4
+            }
+          ]
+        },
+        {
+          "label": "Deutschland",
+          "category": "Deutschland",
+          "points": [
+            {
+              "x": "2022",
+              "y": 68
+            },
+            {
+              "x": "2023",
+              "y": 98
+            },
+            {
+              "x": "2024",
+              "y": 138
+            },
+            {
+              "x": "2025",
+              "y": 171
+            },
+            {
+              "x": "2026",
+              "y": 201.6
+            }
+          ]
+        },
+        {
+          "label": "Frankreich",
+          "category": "Frankreich",
+          "points": [
+            {
+              "x": "2022",
+              "y": 74
+            },
+            {
+              "x": "2023",
+              "y": 101
+            },
+            {
+              "x": "2024",
+              "y": 134
+            },
+            {
+              "x": "2025",
+              "y": 167
+            },
+            {
+              "x": "2026",
+              "y": 196
+            }
+          ]
+        }
       ],
-      "delta": {"value": "+133.600", "text": "Ladepunkte mehr als 2022: der stärkste Zuwachs der drei Länder."},
+      "delta": {
+        "value": "+133.600",
+        "text": "Ladepunkte mehr als 2022: der stärkste Zuwachs der drei Länder."
+      },
       "source": "Öffentliche Ladepunkte in Tsd., jeweils 1. Juli · Quelle: Europäische Beobachtungsstelle für Ladeinfrastruktur; Bundesregister Ladesäulen",
-      "notes": "Deutschland ist von 68.000 Ladepunkten im Jahr 2022 auf 201.600 gewachsen. Das sind 133.600 Ladepunkte mehr und der stärkste Zuwachs der drei Länder. Seit 2024 liegt Deutschland vor Frankreich. Die Niederlande führen weiter, haben ihren Bestand im selben Zeitraum aber nur etwa verdoppelt."
+      "notes": "Deutschland ist seit 2022 von 68 auf 201,6 Tausend Ladepunkte gewachsen. Das sind 133.600 Ladepunkte mehr und der stärkste Zuwachs der drei Länder. Seit 2024 liegt Deutschland vor Frankreich. Die Niederlande führen weiter, haben ihren Bestand im selben Zeitraum aber nur etwa verdoppelt."
     },
     {
-      "id": "s04", "type": "bars", "variant": "a",
+      "id": "s04",
+      "type": "bars",
+      "variant": "a",
       "eyebrow": "03 · Dichte",
       "title": "Je Einwohner haben die Niederlande fünfmal so viele Ladepunkte wie Deutschland",
       "unit": "",
       "items": [
-        {"label": "Niederlande", "value": 12.1, "category": "Niederlande", "badge": null},
-        {"label": "Frankreich", "value": 2.9, "category": "Frankreich", "badge": null},
-        {"label": "Deutschland", "value": 2.4, "category": "Deutschland", "badge": null}
+        {
+          "label": "Niederlande",
+          "value": 12.1,
+          "category": "Niederlande",
+          "badge": null
+        },
+        {
+          "label": "Frankreich",
+          "value": 2.9,
+          "category": "Frankreich",
+          "badge": null
+        },
+        {
+          "label": "Deutschland",
+          "value": 2.4,
+          "category": "Deutschland",
+          "badge": null
+        }
       ],
-      "heroFactor": {"value": "5×", "text": "so dicht wie das deutsche Netz ist das niederländische."},
+      "heroFactor": {
+        "value": "5×",
+        "text": "so dicht wie das deutsche Netz ist das niederländische."
+      },
       "source": "Öffentliche Ladepunkte je 1.000 Einwohner, 1. Juli 2026 · Quelle: Europäische Beobachtungsstelle für Ladeinfrastruktur, eigene Berechnung",
       "notes": "Absolute Zahlen täuschen, weil die Länder unterschiedlich groß sind. Je 1.000 Einwohner kommen die Niederlande auf 12,1 Ladepunkte, Frankreich auf 2,9 und Deutschland auf 2,4. Das niederländische Netz ist damit rund fünfmal so dicht wie das deutsche. Aus dieser Lücke leitet die Politik den Ruf nach mehr Ladepunkten ab."
     },
     {
-      "id": "s05", "type": "columns", "variant": "a",
+      "id": "s05",
+      "type": "columns",
+      "variant": "a",
       "eyebrow": "04 · Ausbauziele",
       "title": "Bis 2030 will Deutschland seine Ladepunkte vervierfachen",
-      "unit": "Tsd.", "actualLabel": "2026", "forecastLabel": "Ziel 2030",
+      "unit": "Tsd.",
+      "actualLabel": "2026",
+      "forecastLabel": "Ziel 2030",
       "groups": [
-        {"label": "Deutschland", "category": "Deutschland", "actual": 201.6, "forecast": 800},
-        {"label": "Frankreich", "category": "Frankreich", "actual": 196, "forecast": 400},
-        {"label": "Niederlande", "category": "Niederlande", "actual": 218.4, "forecast": 350}
+        {
+          "label": "Deutschland",
+          "category": "Deutschland",
+          "actual": 201.6,
+          "forecast": 800
+        },
+        {
+          "label": "Frankreich",
+          "category": "Frankreich",
+          "actual": 196,
+          "forecast": 400
+        },
+        {
+          "label": "Niederlande",
+          "category": "Niederlande",
+          "actual": 218.4,
+          "forecast": 350
+        }
       ],
-      "highlight": {"value": "4×", "text": "so viele Ladepunkte wie heute: ein politisches Ziel, keine Prognose."},
-      "source": "Öffentliche Ladepunkte in Tsd., 2030 = politisches Ziel · Quelle: Nationaler Ausbauplan Ladeinfrastruktur 2030; Ausbaupläne Frankreichs und der Niederlande",
-      "notes": "Deutschland will bis 2030 auf 800.000 öffentliche Ladepunkte kommen, also rund das Vierfache von heute. Frankreich plant eine Verdopplung auf 400.000, die Niederlande 350.000. Wichtig: Die hellen Säulen sind politische Ziele, keine Prognosen. Die Frage ist, ob mehr Ladepunkte überhaupt das richtige Ziel sind."
+      "highlight": {
+        "value": "4×",
+        "text": "so viele Ladepunkte wie heute: ein politisches Ziel, keine Prognose."
+      },
+      "source": "Öffentliche Ladepunkte in Tsd., 2030 = politisches Ziel · Quellen: nationale Ausbaupläne der drei Länder bis 2030",
+      "notes": "Deutschland will bis 2030 auf 800.000 öffentliche Ladepunkte kommen, also rund das Vierfache von heute. Frankreich plant 400 Tausend, die Niederlande 350 Tausend. Wichtig: Die hellen Säulen sind politische Ziele, keine Prognosen. Die Frage ist, ob mehr Ladepunkte überhaupt das richtige Ziel sind."
     },
     {
-      "id": "s06", "type": "hero", "variant": "b",
+      "id": "s06",
+      "type": "hero",
+      "variant": "b",
       "eyebrow": "05 · Auslastung",
       "title": "Doch ein deutscher Ladepunkt ist nur 12 % der Zeit belegt",
       "value": "12 %",
       "text": "der Zeit wird an einem öffentlichen Ladepunkt in Deutschland tatsächlich geladen.",
       "unit": "%",
       "support": [
-        {"label": "Deutschland", "value": 12, "category": "Deutschland"},
-        {"label": "Frankreich", "value": 14, "category": "Frankreich"},
-        {"label": "Niederlande", "value": 21, "category": "Niederlande"}
+        {
+          "label": "Deutschland",
+          "value": 12,
+          "category": "Deutschland"
+        },
+        {
+          "label": "Frankreich",
+          "value": 14,
+          "category": "Frankreich"
+        },
+        {
+          "label": "Niederlande",
+          "value": 21,
+          "category": "Niederlande"
+        }
       ],
       "source": "Anteil der Zeit, in der geladen wird, Jahresmittel 2025 · Quelle: Betreiberbefragung Ladeinfrastruktur 2025",
-      "notes": "Hier kippt das Bild. An einem deutschen Ladepunkt wird im Jahresmittel nur 12 Prozent der Zeit geladen, 88 Prozent der Zeit steht er leer. In den Niederlanden sind es trotz des viel dichteren Netzes 21 Prozent. Betreiber rechnen damit, dass sich ein Ladepunkt erst ab etwa 15 Prozent trägt. Es fehlt also nicht an Ladepunkten, sondern an den richtigen."
+      "notes": "Hier kippt das Bild. An einem deutschen Ladepunkt wird im Jahresmittel nur 12 Prozent der Zeit geladen, den Rest der Zeit steht er leer. In den Niederlanden sind es trotz des viel dichteren Netzes 21 Prozent. Betreiber rechnen damit, dass sich ein Ladepunkt erst ab etwa 15 Prozent trägt. Es fehlt also nicht an Ladepunkten, sondern an den richtigen."
     },
     {
-      "id": "s07", "type": "circles", "variant": "a",
+      "id": "s07",
+      "type": "circles",
+      "variant": "a",
       "eyebrow": "06 · Strommenge",
       "title": "Ein Schnellladepunkt liefert am Tag siebenmal so viel Strom wie ein Normalladepunkt",
       "items": [
-        {"label": "Schnellladepunkt, je Tag", "value": 148, "unit": "kWh", "category": "Schnellladen"},
-        {"label": "Normalladepunkt, je Tag", "value": 21, "unit": "kWh", "category": "Normalladen"}
+        {
+          "label": "Schnellladepunkt, je Tag",
+          "value": 148,
+          "unit": "kWh",
+          "category": "Schnellladen"
+        },
+        {
+          "label": "Normalladepunkt, je Tag",
+          "value": 21,
+          "unit": "kWh",
+          "category": "Normalladen"
+        }
       ],
-      "source": "Abgegebene Strommenge je Ladepunkt und Tag, Deutschland 2025 · Quelle: Betreiberbefragung Ladeinfrastruktur 2025",
+      "source": "Strommenge je Ladepunkt und Tag, Deutschland 2025 · Quelle: Betreiberbefragung Ladeinfrastruktur 2025",
       "notes": "Ein Schnellladepunkt gibt in Deutschland im Schnitt 148 Kilowattstunden am Tag ab, ein Normalladepunkt 21. Die Kreisflächen zeigen dieses Verhältnis maßstabsgetreu. Nur 19 Prozent der Ladepunkte sind Schnelllader, sie liefern aber 62 Prozent des öffentlich geladenen Stroms. Wer Ladepunkte zählt, übersieht also, wo tatsächlich geladen wird."
     },
     {
-      "id": "s08", "type": "dots", "variant": "a",
+      "id": "s08",
+      "type": "dots",
+      "variant": "a",
       "eyebrow": "07 · Autobahn",
       "title": "An 23 von 50 getesteten deutschen Rastanlagen fehlt der Schnelllader",
       "items": [
-        {"label": "Deutschland", "count": 23, "category": "Deutschland"},
-        {"label": "Frankreich", "count": 9, "category": "Frankreich"},
-        {"label": "Niederlande", "count": 2, "category": "Niederlande"}
+        {
+          "label": "Deutschland",
+          "count": 23,
+          "category": "Deutschland"
+        },
+        {
+          "label": "Frankreich",
+          "count": 9,
+          "category": "Frankreich"
+        },
+        {
+          "label": "Niederlande",
+          "count": 2,
+          "category": "Niederlande"
+        }
       ],
-      "source": "Autobahn-Rastanlagen ohne Schnelllader ab 150 kW, 50 je Land getestet · 1 Punkt = 1 Rastanlage · Quelle: Automobilclub-Ladetest Autobahn, Sommer 2026",
+      "source": "Rastanlagen ohne Schnelllader ab 150 kW, 50 je Land getestet · 1 Punkt = 1 Rastanlage · Quelle: Automobilclub-Ladetest, Sommer 2026",
       "notes": "Der Automobilclub hat in jedem Land 50 Autobahn-Rastanlagen getestet. In Deutschland fehlte an 23 davon ein Schnelllader ab 150 Kilowatt, in Frankreich an 9, in den Niederlanden an 2. Jeder Punkt steht für eine Rastanlage ohne Schnelllader. Genau dort, wo auf langen Strecken geladen werden muss, hat Deutschland die größten Lücken."
     },
     {
-      "id": "s09", "type": "kpis", "variant": "b",
+      "id": "s09",
+      "type": "kpis",
+      "variant": "b",
       "eyebrow": "08 · Netzanschluss",
       "title": "Schnellladeparks warten in Deutschland 14 Monate auf den Netzanschluss",
       "cards": [
-        {"icon": "clock", "value": "14", "text": "Monate vom Antrag bis zum Netzanschluss in Deutschland"},
-        {"icon": "flag", "value": "8", "text": "Monate dauert derselbe Anschluss in Frankreich"},
-        {"icon": "network", "value": "866", "text": "Netzbetreiber mit jeweils eigenem Antragsverfahren"},
-        {"icon": "triangle-alert", "value": "41 %", "text": "der Schnellladeparks gingen 2025 verspätet ans Netz"}
+        {
+          "icon": "clock",
+          "value": "14",
+          "text": "Monate vom Antrag bis zum Netzanschluss in Deutschland"
+        },
+        {
+          "icon": "flag",
+          "value": "8",
+          "text": "Monate dauert derselbe Anschluss in Frankreich"
+        },
+        {
+          "icon": "network",
+          "value": "866",
+          "text": "Netzbetreiber mit jeweils eigenem Antragsverfahren"
+        },
+        {
+          "icon": "triangle-alert",
+          "value": "41 %",
+          "text": "der Schnellladeparks gingen 2025 verspätet ans Netz"
+        }
       ],
       "source": "Monate vom Antrag bis zum Netzanschluss, Mittel 2025 · Quelle: Verband kommunaler Netzbetreiber, Anschlussmonitor 2025",
       "notes": "Warum fehlen die Schnelllader? Ein Schnellladepark braucht einen eigenen Netzanschluss, und der dauert in Deutschland im Mittel 14 Monate, in Frankreich 8. Ein Grund sind 866 Verteilnetzbetreiber mit jeweils eigenem Antragsverfahren. 41 Prozent der für 2025 geplanten Schnellladeparks gingen deshalb verspätet ans Netz."
     },
     {
-      "id": "s10", "type": "table", "variant": "a",
+      "id": "s10",
+      "type": "table",
+      "variant": "a",
       "eyebrow": "09 · Überblick",
       "title": "Deutschland hat die stärksten Ladepunkte, aber die teuersten und leersten",
       "columns": [
-        {"label": "Land", "align": "left"},
-        {"label": "Leistung je Ladepunkt", "align": "right"},
-        {"label": "Auslastung", "align": "right"},
-        {"label": "Preis Schnellladen", "align": "right"},
-        {"label": "Netzanschluss", "align": "right"}
+        {
+          "label": "Kennzahl",
+          "align": "left"
+        },
+        {
+          "label": "Deutschland",
+          "align": "right"
+        },
+        {
+          "label": "Frankreich",
+          "align": "right"
+        },
+        {
+          "label": "Niederlande",
+          "align": "right"
+        }
       ],
       "rows": [
-        ["Deutschland", "36,7 kW", "12 %", "64 ct/kWh", "14 Monate"],
-        ["Frankreich", "31,1 kW", "14 %", "49 ct/kWh", "8 Monate"],
-        ["Niederlande", "19,2 kW", "21 %", "58 ct/kWh", "10 Monate"]
+        [
+          "Anteil Schnellladepunkte",
+          "19 %",
+          "15 %",
+          "5 %"
+        ],
+        [
+          "Leistung je Ladepunkt",
+          "36,7 kW",
+          "31,1 kW",
+          "19,2 kW"
+        ],
+        [
+          "Auslastung",
+          "12 %",
+          "14 %",
+          "21 %"
+        ],
+        [
+          "Preis Schnellladen",
+          "64 ct/kWh",
+          "49 ct/kWh",
+          "58 ct/kWh"
+        ],
+        [
+          "Wartezeit Netzanschluss",
+          "14 Monate",
+          "8 Monate",
+          "10 Monate"
+        ]
       ],
-      "highlightRow": 0,
+      "highlightRow": 2,
       "source": "Stand 2025/2026 · Quellen: Bundesregister Ladesäulen; Betreiberbefragung 2025; Marktwächter Ladepreise; Anschlussmonitor 2025",
-      "notes": "Die Tabelle fasst vier Kennzahlen zusammen, die sich nicht in ein Diagramm packen lassen. Deutschland hat mit 36,7 Kilowatt die höchste Leistung je Ladepunkt. Gleichzeitig ist die Auslastung mit 12 Prozent am niedrigsten und das Schnellladen mit 64 Cent je Kilowattstunde am teuersten. Auch beim Netzanschluss ist Deutschland mit 14 Monaten das Schlusslicht."
+      "notes": "Die Tabelle fasst fünf Kennzahlen zusammen, die sich nicht in ein Diagramm packen lassen. Deutschland hat mit 19 Prozent den höchsten Anteil an Schnellladepunkten und mit 36,7 Kilowatt die höchste Leistung je Ladepunkt. Trotzdem ist die Auslastung mit 12 Prozent am niedrigsten, das ist die hervorgehobene Zeile. Dazu kommen der höchste Preis mit 64 Cent je Kilowattstunde und die längste Wartezeit auf den Netzanschluss."
     },
     {
-      "id": "s11", "type": "timeline", "variant": "a",
+      "id": "s11",
+      "type": "timeline",
+      "variant": "a",
       "eyebrow": "10 · EU-Vorgaben",
       "title": "Die EU verlangt bis 2030 alle 60 km einen Schnellladepark",
       "steps": [
-        {"date": "April 2024", "text": "Kartenzahlung an neuen Schnellladern wird Pflicht", "done": true},
-        {"date": "Dezember 2025", "text": "Kernnetz: alle 60 km ein Ladepark mit 400 kW", "done": true},
-        {"date": "Dezember 2027", "text": "Kernnetz: 600 kW je Ladepark", "done": false},
-        {"date": "Dezember 2030", "text": "Gesamtnetz: alle 60 km ein Ladepark mit 300 kW", "done": false}
+        {
+          "date": "April 2024",
+          "text": "Kartenzahlung an neuen Schnellladern wird Pflicht",
+          "done": true
+        },
+        {
+          "date": "Dezember 2025",
+          "text": "Kernnetz: alle 60 km ein Ladepark mit 400 kW",
+          "done": true
+        },
+        {
+          "date": "Dezember 2027",
+          "text": "Kernnetz: 600 kW je Ladepark",
+          "done": false
+        },
+        {
+          "date": "Dezember 2030",
+          "text": "Gesamtnetz: alle 60 km ein Ladepark mit 300 kW",
+          "done": false
+        }
       ],
       "source": "Gefüllt = erledigt, offen = geplant · Quelle: EU-Ladeverordnung, Zeitplan",
       "notes": "Der Druck kommt auch aus Brüssel. Seit Dezember 2025 muss am Kernnetz alle 60 Kilometer ein Ladepark mit 400 Kilowatt stehen. Bis Dezember 2027 steigt die Vorgabe auf 600 Kilowatt je Ladepark. Bis Dezember 2030 gilt die 60-Kilometer-Regel auch für das Gesamtnetz. Die EU zählt also Leistung an den Achsen, nicht Ladepunkte in der Fläche."
     },
     {
-      "id": "s12", "type": "compare", "variant": "b",
+      "id": "s12",
+      "type": "compare",
+      "variant": "b",
       "eyebrow": "11 · Zwei Wege",
       "title": "Der nächste Euro gehört an die Achsen, nicht in die Fläche",
-      "left": {"title": "Normalladen in der Fläche", "points": ["9.000 € je Ladepunkt", "21 kWh je Tag", "Auslastung 11 %"]},
-      "right": {"title": "Schnellladen an den Achsen", "points": ["120.000 € je Ladepunkt", "148 kWh je Tag", "Auslastung 17 %"]},
+      "left": {
+        "title": "Normalladen in der Fläche",
+        "points": [
+          "9.000 € je Ladepunkt",
+          "21 kWh je Tag",
+          "Auslastung 11 %"
+        ]
+      },
+      "right": {
+        "title": "Schnellladen an den Achsen",
+        "points": [
+          "120.000 € je Ladepunkt",
+          "148 kWh je Tag",
+          "Auslastung 17 %"
+        ]
+      },
       "verdict": "Zuerst die 23 Lücken an den Rastanlagen schließen.",
       "source": "Deutschland 2025 · Quellen: Betreiberbefragung Ladeinfrastruktur 2025; Automobilclub-Ladetest Autobahn, Sommer 2026",
       "notes": "Deutschland kann weiter Normalladepunkte in der Fläche bauen. Sie kosten rund 9.000 Euro, liefern aber nur 21 Kilowattstunden am Tag bei 11 Prozent Auslastung. Ein Schnellladepunkt kostet rund 120.000 Euro, liefert 148 Kilowattstunden und ist zu 17 Prozent ausgelastet. Unsere Empfehlung: zuerst die 23 Lücken an den Rastanlagen schließen. Normalladen bleibt wichtig für die 30 Prozent der Halter ohne eigenen Stellplatz."
     },
     {
-      "id": "s13", "type": "conclusion", "variant": "a",
+      "id": "s13",
+      "type": "conclusion",
+      "variant": "a",
       "eyebrow": "12 · Fazit",
       "title": "Nicht die Zahl der Ladepunkte zählt, sondern Leistung am richtigen Ort",
       "cards": [
-        {"icon": "trending-up", "title": "Deutschland baut schnell", "proof": "+133.600 Ladepunkte seit 2022, Ziel: 800.000."},
-        {"icon": "gauge", "title": "Aber die Punkte stehen leer", "proof": "12 % Auslastung, Niederlande 21 %."},
-        {"icon": "zap", "title": "Leistung fehlt an den Achsen", "proof": "23 von 50 Rastanlagen ohne Schnelllader."}
+        {
+          "icon": "trending-up",
+          "title": "Deutschland baut schnell",
+          "proof": "+133.600 Ladepunkte seit 2022, Ziel: 800.000."
+        },
+        {
+          "icon": "gauge",
+          "title": "Aber die Punkte stehen leer",
+          "proof": "Nur 12 % Auslastung, Niederlande 21 %."
+        },
+        {
+          "icon": "zap",
+          "title": "Leistung fehlt an den Achsen",
+          "proof": "23 von 50 Rastanlagen ohne Schnelllader."
+        }
       ],
       "source": "Quellen: Europäische Beobachtungsstelle für Ladeinfrastruktur; Betreiberbefragung 2025; Automobilclub-Ladetest 2026",
       "notes": "Erstens baut Deutschland schnell: 133.600 Ladepunkte mehr seit 2022, und das Ziel für 2030 liegt bei 800.000. Zweitens stehen diese Punkte überwiegend leer, die Auslastung liegt bei 12 Prozent. Drittens fehlt Leistung dort, wo sie gebraucht wird: An 23 von 50 getesteten Rastanlagen gibt es keinen Schnelllader. Entscheidend ist also nicht die Zahl, sondern Leistung am richtigen Ort."
     },
     {
-      "id": "s14", "type": "sources", "variant": "a",
+      "id": "s14",
+      "type": "sources",
+      "variant": "a",
       "eyebrow": "Anhang",
       "title": "Ladepunkte, Leistung und Auslastung messen Verschiedenes",
       "methodNotes": [

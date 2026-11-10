@@ -16,7 +16,7 @@ import { artDirector, fix, fixable, spec, storyline, visionQa } from "./steps";
 // Every step writes its result into the run directory, so a run can be resumed with `from`.
 //   <run>/01-storyline.json  02-art-director.json  03-spec.json
 //   <run>/<theme>/04-render.html  05-qa-roundN.json  06-fix-roundN.json  preview/NN.png
-//   <run>/<theme>/deck.json  qa-report.json  deck.html  deck.pdf  deck.pptx
+//   <run>/<theme>/deck.json  qa-report.json  deck.html  deck.pdf  deck.pptx  (images.json if images were generated)
 export const stepIds = ["storyline", "art_director", "spec", "render"] as const;
 export type StepId = typeof stepIds[number];
 export type RunEvent = {step: string; message: string};
@@ -64,6 +64,7 @@ export async function runTheme(deck: Deck, contentIssues: Issue[], theme: ThemeN
     say("images", "Bilder werden erzeugt …");
     await unloadModels(config.ollama.base_url);
     ({images, warnings: imageWarnings} = await generateDeckImages(deck, theme, config));
+    if (Object.keys(images).length) save(dir, "images.json", images); // the preview app renders from the run directory
   }
   let current = deck, recheck = new Set(deck.slides.map(s => s.id)), issues: Issue[] = [], round = 0;
   const vision = new Map<string, Issue[]>();

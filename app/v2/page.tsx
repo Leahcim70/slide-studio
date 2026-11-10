@@ -90,7 +90,7 @@ export default function Studio() {
   useEffect(() => {
     if (!doc) return;
     const abort = new AbortController();
-    const timer = setTimeout(() => send<View>("/api/v2/render", {deck: doc.deck, theme: doc.theme}, "POST", abort.signal).then(setView).catch(e => abort.signal.aborted || fail(e)), dirty ? 250 : 0);
+    const timer = setTimeout(() => send<View>("/api/v2/render", {deck: doc.deck, theme: doc.theme, run: doc.run}, "POST", abort.signal).then(setView).catch(e => abort.signal.aborted || fail(e)), dirty ? 250 : 0);
     return () => { clearTimeout(timer); abort.abort(); };
   }, [doc]);
   useEffect(() => {

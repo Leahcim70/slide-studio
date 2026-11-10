@@ -18,13 +18,18 @@ const outputDir = path.join(process.cwd(), "output");
 export const runSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
 export const themeSchema = z.enum(themeNames as [ThemeName, ...ThemeName[]]);
 export const targetSchema = z.object({run: runSchema, theme: themeSchema});
-export const renderSchema = z.object({deck: deckSchema, theme: themeSchema});
+export const renderSchema = z.object({deck: deckSchema, theme: themeSchema, run: runSchema.optional()});
 
 export const themeDir = (run: string, theme: ThemeName) => path.join(outputDir, run, theme);
 export const deckFile = (run: string, theme: ThemeName) => path.join(themeDir(run, theme), "deck.json");
 export function readDeck(run: string, theme: ThemeName): Deck {
   if (!existsSync(deckFile(run, theme))) throw new HttpError("Diese Präsentation gibt es nicht.", 404);
   return deckSchema.parse(JSON.parse(readFileSync(deckFile(run, theme), "utf8")));
+}
+/** Generated images of a run (slide id → data URI); empty when image generation was off. */
+export function readImages(run: string, theme: ThemeName): Record<string, string> {
+  const file = path.join(themeDir(run, theme), "images.json");
+  return existsSync(file) ? z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(file, "utf8"))) : {};
 }
 /** Runs with at least one <theme>/deck.json, newest first. */
 export function listRuns() {

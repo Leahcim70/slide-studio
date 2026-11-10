@@ -23,7 +23,7 @@ export const configSchema = z.object({
   }).prefault({}),
   steps: z.object({
     storyline: step(0.7, false, 2, 32768, 6000), art_director: step(0.7, false, 2, 32768, 6000),
-    spec: step(0.2, true, 3, 16384, 6000), fix: step(0.2, true, 3, 16384, 6000), vision_qa: step(0, false, 1, 8192, 1500),
+    spec: step(0.2, false, 3, 16384, 6000), fix: step(0.2, false, 3, 16384, 6000), vision_qa: step(0, false, 1, 8192, 1500),
   }).prefault({}),
   qa: z.object({vision: z.boolean().default(true), fix_rounds: z.number().int().min(0).max(5).default(2), max_words: z.number().int().positive().default(40)}).prefault({}),
   images: z.object({

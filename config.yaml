@@ -19,8 +19,10 @@ steps:
   # 11–17 Minuten verbraucht, bevor die Planung begann. Deshalb aus; der Art Director ist der zweite Blick.
   storyline:    {temperature: 0.7, think: false, timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 6000}
   art_director: {temperature: 0.7, think: false, timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 6000}
-  spec:         {temperature: 0.2, think: true,  timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
-  fix:          {temperature: 0.2, think: true,  timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
+  # nemotron: mit Thinking (true und medium) war das Budget nach 2–4 Minuten je Folie verbraucht, ohne Antwort.
+  # Ohne Thinking: 10–13 s je Folie, gültige Specs. Zum Ausprobieren think: true und max_tokens deutlich erhöhen.
+  spec:         {temperature: 0.2, think: false, timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
+  fix:          {temperature: 0.2, think: false, timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
   vision_qa:    {temperature: 0,   think: false, timeout_s: 300, retries: 1, keep_alive: 10m, num_ctx: 8192,  max_tokens: 1500}
 
 qa:

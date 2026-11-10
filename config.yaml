@@ -1,0 +1,37 @@
+# Slide Studio – Konfiguration der neuen Pipeline (lib/config.ts liest und prüft diese Datei).
+theme: dark-tech            # dark-tech | editorial | corporate (per CLI mit --theme überschreibbar)
+
+ollama:
+  base_url: http://127.0.0.1:11434   # muss lokal sein
+
+# Modell je Schritt. Die Pipeline bündelt Aufrufe so, dass möglichst selten gewechselt wird.
+models:
+  storyline: qwen3.8:27b-mlx
+  art_director: qwen3.8:27b-mlx
+  spec: nemotron-3.5-lightning:30b-mlx
+  fix: nemotron-3.5-lightning:30b-mlx
+  vision_qa: qwen3.8:27b-mlx        # Alternative: gemma4:12b-nvfp4 (schneller, kleiner)
+
+# Je Schritt: Temperatur, Thinking, Timeout (ohne neues Token), Wiederholungen, keep_alive, Kontext, Ausgabebudget.
+steps:
+  storyline:    {temperature: 0.7, think: true,  timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 12000}
+  art_director: {temperature: 0.7, think: true,  timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 12000}
+  spec:         {temperature: 0.2, think: true,  timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
+  fix:          {temperature: 0.2, think: true,  timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
+  vision_qa:    {temperature: 0,   think: false, timeout_s: 300, retries: 1, keep_alive: 10m, num_ctx: 8192,  max_tokens: 1500}
+
+qa:
+  vision: true              # Sichtprüfung per Screenshot (DOM-Lint läuft immer)
+  fix_rounds: 2             # höchstens so viele QA→FIX-Runden
+  max_words: 40             # sichtbare Wörter je Folie
+
+# Generierte Bilder (nur title-Folien). Standardmäßig AUS; ohne Bild wird die SVG-Illustration verwendet.
+images:
+  enabled: false
+  provider: mflux           # none | mflux | ollama (ollama ist nur ein Stub)
+  model: flux2-klein-4b     # zugelassen (Apache 2.0): flux2-klein-4b, z-image-turbo
+  quantize: 4
+  steps: 4
+  size: [1920, 1080]        # wird bei Bedarf kleiner im 16:9-Format erzeugt und hochskaliert
+  seed: 42
+  timeout_s: 300

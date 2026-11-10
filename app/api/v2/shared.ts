@@ -1,5 +1,4 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { z } from "zod";
 import type { Config } from "@/lib/config";
@@ -10,9 +9,10 @@ import type { Chat } from "@/lib/pipeline/llm";
 
 // Shared by the /api/v2 routes: where runs live, how names are validated, and the generation stream.
 // Renderer, QA, exports and pipeline (see engine.ts) are loaded unbundled: a plain Node require through tsx, resolved from the project root.
+// process.getBuiltinModule keeps createRequire out of the bundlers' sight (webpack tries to rewrite an imported createRequire and breaks it).
 type Engine = typeof import("./engine");
 const root = path.join(process.cwd(), "package.json");
-export const engine = (): Engine => createRequire(root)("tsx/cjs/api").require(path.join(process.cwd(), "app/api/v2/engine.ts"), root);
+export const engine = (): Engine => process.getBuiltinModule("node:module").createRequire(root)("tsx/cjs/api").require(path.join(process.cwd(), "app/api/v2/engine.ts"), root);
 const outputDir = path.join(process.cwd(), "output");
 // No dots, no slashes: a run name can never point outside output/.
 export const runSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
@@ -34,14 +34,22 @@ export function listRuns() {
     .filter(r => r.themes.length).sort((a, b) => b.created - a.created);
 }
 
+// Next hands route handlers request.url with the host "localhost" even when the browser used 127.0.0.1 (the address `npm run dev`
+// prints), so requireLocal would reject same-origin POSTs. The guard therefore sees the URL the client really addressed (Host header).
+function asAddressed(request: Request) {
+  const url = new URL(request.url);
+  url.host = request.headers.get("host") ?? url.host;
+  return new Request(url, {method: request.method, headers: request.headers, body: request.body, duplex: "half"} as RequestInit);
+}
+export const guard = (request: Request) => requireLocal(asAddressed(request));
 /** Local-only GET: validated query parameters. */
 export function query<T>(request: Request, schema: z.ZodType<T>): T {
-  requireLocal(request);
+  guard(request);
   return schema.parse(Object.fromEntries(new URL(request.url).searchParams));
 }
 /** Local-only request with a size-limited, validated JSON body. */
 export async function body<T>(request: Request, schema: z.ZodType<T>, limit = 2 * 1024 * 1024): Promise<T> {
-  const text = await (await boundedRequest(request, limit)).text();
+  const text = await (await boundedRequest(asAddressed(request), limit)).text();
   let json: unknown;
   try { json = JSON.parse(text); } catch { throw new HttpError("Die Anfrage ist kein gültiges JSON."); }
   return schema.parse(json);

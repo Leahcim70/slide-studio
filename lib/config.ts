@@ -5,8 +5,9 @@ import { z } from "zod";
 import { themeNames, type ThemeName } from "./deck/theme";
 
 // config.yaml → validated settings. Every value has a default, so a missing file or key still works.
-const step = (temperature: number, think: boolean, retries: number, num_ctx: number, max_tokens: number) => z.object({
-  temperature: z.number().min(0).max(2).default(temperature), think: z.boolean().default(think),
+// think: true/false, or a level the model supports (qwen: low | medium | xhigh).
+const step = (temperature: number, think: boolean | string, retries: number, num_ctx: number, max_tokens: number) => z.object({
+  temperature: z.number().min(0).max(2).default(temperature), think: z.union([z.boolean(), z.string()]).default(think),
   timeout_s: z.number().positive().default(300), retries: z.number().int().min(0).max(5).default(retries),
   keep_alive: z.union([z.string(), z.number()]).default("10m"), num_ctx: z.number().int().default(num_ctx), max_tokens: z.number().int().default(max_tokens),
 }).prefault({});
@@ -21,7 +22,7 @@ export const configSchema = z.object({
     vision_qa: z.string().default("qwen3.8:27b-mlx"),
   }).prefault({}),
   steps: z.object({
-    storyline: step(0.7, true, 2, 32768, 12000), art_director: step(0.7, true, 2, 32768, 12000),
+    storyline: step(0.7, "low", 2, 32768, 8000), art_director: step(0.7, "low", 2, 32768, 8000),
     spec: step(0.2, true, 3, 16384, 6000), fix: step(0.2, true, 3, 16384, 6000), vision_qa: step(0, false, 1, 8192, 1500),
   }).prefault({}),
   qa: z.object({vision: z.boolean().default(true), fix_rounds: z.number().int().min(0).max(5).default(2), max_words: z.number().int().positive().default(40)}).prefault({}),

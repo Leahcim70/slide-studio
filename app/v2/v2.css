@@ -65,8 +65,10 @@
 .v2 .create h2{font-size:15px;letter-spacing:0;text-transform:none;margin-bottom:4px}
 .v2 .create label{display:block;margin:0;font-size:12px;font-weight:400;color:var(--dim)}
 .v2 .create textarea{height:240px;font-size:13px}
-.v2 .create input[type=file]{flex:1;min-width:0;color:var(--dim);font:inherit;font-size:12px}
-.v2 .create input::file-selector-button{height:28px;margin-right:10px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--text);font:inherit;cursor:pointer}
+.v2 .create .file{display:inline-flex;align-items:center;color:var(--text);font-size:13px;cursor:pointer}
+.v2 .create .file input{position:absolute;opacity:0;width:1px;height:1px}
+.v2 .create .file:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.v2 .grow{flex:1}
 .v2 .row{display:flex;align-items:center;gap:10px}
 .v2 .row.end{margin-top:6px}
 .v2 .row.end .dim{flex:1}

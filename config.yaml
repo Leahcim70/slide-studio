@@ -12,10 +12,12 @@ models:
   fix: nemotron-3.5-lightning:30b-mlx
   vision_qa: qwen3.8:27b-mlx        # Alternative: gemma4:12b-nvfp4 (schneller, kleiner)
 
+# think: true | false | Stufe des Modells (qwen: low, medium, xhigh).
 # Je Schritt: Temperatur, Thinking, Timeout (ohne neues Token), Wiederholungen, keep_alive, Kontext, Ausgabebudget.
 steps:
-  storyline:    {temperature: 0.7, think: true,  timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 12000}
-  art_director: {temperature: 0.7, think: true,  timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 12000}
+  # qwen schafft hier rund 12 Tokens/s: volles Thinking kostete im Test über 15 Minuten und sprengte das Budget, deshalb "low".
+  storyline:    {temperature: 0.7, think: low,   timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 8000}
+  art_director: {temperature: 0.7, think: low,   timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 8000}
   spec:         {temperature: 0.2, think: true,  timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
   fix:          {temperature: 0.2, think: true,  timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
   vision_qa:    {temperature: 0,   think: false, timeout_s: 300, retries: 1, keep_alive: 10m, num_ctx: 8192,  max_tokens: 1500}

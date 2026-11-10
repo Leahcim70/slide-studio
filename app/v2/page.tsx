@@ -98,7 +98,7 @@ export default function Studio() {
     const fit = new ResizeObserver(([entry]) => setStageWidth(Math.max(320, Math.floor(Math.min(entry.contentRect.width, entry.contentRect.height * 16 / 9)))));
     fit.observe(stage.current);
     return () => fit.disconnect();
-  }, [!doc]);
+  }, [!view]);
 
   function edit(value: string) {
     setText(value);
@@ -195,7 +195,7 @@ export default function Studio() {
 
     {doc && view && slide ? <>
       <nav className="thumbs" aria-label="Folien">
-        {doc.deck.slides.map((s, i) => view.slides[i] === undefined ? null : <button key={i} className="thumb" aria-current={i === index} onClick={() => show(doc.deck, i)} title={s.title}>
+        {doc.deck.slides.map((s, i) => view.slides[i] === undefined ? null : <button key={i} className="thumb" aria-current={i === index} ref={el => { if (el && i === index) el.scrollIntoView({block: "nearest"}); }} onClick={() => show(doc.deck, i)} title={s.title}>
           <span>{i + 1}</span>
           <Frame css={view.styles} html={view.slides[i]} width={164}/>
           {count(s.id) > 0 && <em title={`${count(s.id)} QA-Befunde`}>{count(s.id)}</em>}
@@ -230,7 +230,8 @@ export default function Studio() {
       <label htmlFor="v2-input">Rohdaten</label>
       <textarea id="v2-input" value={input} onChange={e => setInput(e.target.value)} disabled={generating} placeholder="Zahlen, Notizen, Quellen – als Text oder Markdown einfügen."/>
       <div className="row">
-        <input type="file" accept=".md,.txt,text/markdown,text/plain" multiple disabled={generating} aria-label="Dateien (.md, .txt) hinzufügen" onChange={e => { void addFiles(e.target.files); e.target.value = ""; }}/>
+        <label className="btn file">Dateien hinzufügen (.md, .txt)<input type="file" accept=".md,.txt,text/markdown,text/plain" multiple disabled={generating} onChange={e => { void addFiles(e.target.files); e.target.value = ""; }}/></label>
+        <span className="dim grow">{input.length ? `${input.length.toLocaleString("de-DE")} Zeichen` : ""}</span>
         <label htmlFor="v2-theme">Theme</label>
         <select id="v2-theme" value={genTheme} onChange={e => setGenTheme(e.target.value as "all" | ThemeName)} disabled={generating}>
           <option value="all">alle</option>

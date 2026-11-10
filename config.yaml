@@ -14,16 +14,18 @@ models:
 
 # think: true | false | Stufe des Modells (qwen: low, medium, xhigh).
 # Je Schritt: Temperatur, Thinking, Timeout (ohne neues Token), Wiederholungen, keep_alive, Kontext, Ausgabebudget.
+#
+# Diese Werte sind auf Qualität eingestellt, nicht auf Tempo: Thinking ist an und das Budget so groß, dass die Modelle
+# zu Ende denken können. Gemessen (M5, 32 GB): qwen ca. 12 Tokens/s, nemotron ca. 25 Tokens/s. Ein Deck mit 14 Folien
+# in drei Themes läuft damit mehrere Stunden. Mit kleinem Budget (6.000–12.000 Tokens) brachen die Schritte ab,
+# bevor die Antwort begann.
+# Schnellprofil zum Ausprobieren: überall think: false und max_tokens: 6000 (Storyline ca. 5 min, SPEC ca. 12 s je Folie).
 steps:
-  # qwen schafft hier rund 12 Tokens/s und denkt sehr ausführlich: mit Thinking (auch Stufe low) war das Budget nach
-  # 11–17 Minuten verbraucht, bevor die Planung begann. Deshalb aus; der Art Director ist der zweite Blick.
-  storyline:    {temperature: 0.7, think: false, timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 6000}
-  art_director: {temperature: 0.7, think: false, timeout_s: 300, retries: 2, keep_alive: 10m, num_ctx: 32768, max_tokens: 6000}
-  # nemotron: mit Thinking (true und medium) war das Budget nach 2–4 Minuten je Folie verbraucht, ohne Antwort.
-  # Ohne Thinking: 10–13 s je Folie, gültige Specs. Zum Ausprobieren think: true und max_tokens deutlich erhöhen.
-  spec:         {temperature: 0.2, think: false, timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
-  fix:          {temperature: 0.2, think: false, timeout_s: 300, retries: 3, keep_alive: 10m, num_ctx: 16384, max_tokens: 6000}
-  vision_qa:    {temperature: 0,   think: false, timeout_s: 300, retries: 1, keep_alive: 10m, num_ctx: 8192,  max_tokens: 1500}
+  storyline:    {temperature: 0.7, think: true,  timeout_s: 600, retries: 2, keep_alive: 30m, num_ctx: 40960, max_tokens: 24000}
+  art_director: {temperature: 0.7, think: true,  timeout_s: 600, retries: 2, keep_alive: 30m, num_ctx: 40960, max_tokens: 24000}
+  spec:         {temperature: 0.2, think: true,  timeout_s: 600, retries: 3, keep_alive: 30m, num_ctx: 32768, max_tokens: 20000}
+  fix:          {temperature: 0.2, think: true,  timeout_s: 600, retries: 3, keep_alive: 30m, num_ctx: 32768, max_tokens: 20000}
+  vision_qa:    {temperature: 0,   think: false, timeout_s: 600, retries: 1, keep_alive: 30m, num_ctx: 8192,  max_tokens: 1500}
 
 qa:
   vision: true              # Sichtprüfung per Screenshot (DOM-Lint läuft immer)

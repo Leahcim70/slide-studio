@@ -10,10 +10,10 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
   const base = new URL(config.ollama.base_url);
   // Raw data must not leave this machine.
   if (!["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)) throw new Error("Ollama muss auf diesem Rechner laufen (ollama.base_url in config.yaml).");
-  return async (step, req) => {
+  const call = async (step: StepName, req: ChatRequest, think: boolean | string): Promise<string> => {
     const s = config.steps[step], model = config.models[step], t0 = Date.now();
     const body = {
-      model, stream: true, think: s.think, format: req.schema, keep_alive: s.keep_alive,
+      model, stream: true, think, format: req.schema, keep_alive: s.keep_alive,
       options: {temperature: s.temperature, num_ctx: s.num_ctx, num_predict: s.max_tokens},
       messages: [{role: "system", content: req.system}, {role: "user", content: req.user, images: req.images}],
     };
@@ -41,7 +41,11 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
         if (done) break;
       }
       log(`${step}.response`, {model, seconds: Math.round((Date.now() - t0) / 1000), contentChars: content.length, thinkingChars: thinking, doneReason: reason, dump: content});
-      if (reason === "length") throw new Error(`${step}: Antwort am Token-Budget abgeschnitten (steps.${step}.max_tokens erhöhen).`);
+      if (reason === "length") {
+        // Thinking used up the budget before the answer was complete: answer once more without thinking instead of losing the run.
+        if (think !== false) { log(`${step}.fallback`, {model, reason: "Token-Budget beim Nachdenken verbraucht, Wiederholung ohne Thinking"}); return call(step, req, false); }
+        throw new Error(`${step}: Antwort am Token-Budget abgeschnitten (steps.${step}.max_tokens erhöhen).`);
+      }
       return content;
     } catch (error) {
       if (idle.signal.aborted) throw new Error(`${step}: ${model} hat ${s.timeout_s} s lang kein Token geliefert (steps.${step}.timeout_s).`);
@@ -49,6 +53,7 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
       throw error;
     } finally { clearTimeout(timer); }
   };
+  return (step, req) => call(step, req, config.steps[step].think);
 }
 
 /**

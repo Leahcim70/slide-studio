@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+.venv/
+.DS_Store
+outputs/
+output/
+tools/mflux-venv/

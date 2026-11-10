@@ -40,7 +40,8 @@ test("examples: fix pairs keep id and type, the before version shows the stated 
   const fixes: {slide: unknown; issues: Issue[]; fixed: unknown}[] = json("fix.json");
   assert.equal(fixes.length, 2);
   for (const f of fixes) {
-    const before = slideSchema.parse(f.slide), after = slideSchema.parse(f.fixed);
+    // The "before" slide may break a schema limit on purpose (that is what the fix repairs); only the result must be valid.
+    const before = f.slide as Slide, after = slideSchema.parse(f.fixed);
     assert.deepEqual([after.id, after.type], [before.id, before.type]);
     assert.deepEqual(await lintDeck([before], "dark-tech"), f.issues);
     assert.deepEqual(await lintDeck([after], "dark-tech"), []);

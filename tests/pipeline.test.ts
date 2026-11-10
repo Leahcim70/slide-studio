@@ -52,7 +52,7 @@ test("structured output: invalid answers go back to the model with the error, at
 });
 
 test("slide checks: unknown numbers, decimal points in text and topic titles are reported", () => {
-  const known = knownNumbers("USA 72,2 %, China 9,6 %, EU 5,1 %, Malaysia 2,4 %, Indien 1,6 %, Japan 1,6 %, Rest 7,5 %");
+  const known = knownNumbers("USA 72,2 %, China 9,6 %, EU 5,1 %, Malaysia 2,4 %, Indien 1,6 %, Japan 1,6 %, Rest 7,5 %. Neu geliefert im 1. Halbjahr 2026: 78 %. Seit 2022, H100-Äquivalente, Q2 2026.");
   const donut = example.slides[1] as Extract<Slide, {type: "donut"}>;
   assert.deepEqual(checkSlide(donut, known), []);
   const bad = {...donut, title: "Anteile weltweit", data: [{...donut.data[0], value: 68}, ...donut.data.slice(1)], highlight: {value: "78 %", text: "Das sind 72.2 Prozent."}};

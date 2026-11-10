@@ -57,16 +57,19 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
  * A schema-valid answer that still fails the extra checks after the last attempt is returned with warnings.
  */
 export async function structured<T>(chat: Chat, step: StepName, req: ChatRequest, schema: z.ZodType<T>, attempts: number, check: (value: T) => string[] = () => []): Promise<{value: T; warnings: string[]}> {
+  // Ollama turns maxLength into a hard grammar limit and the model then stops mid-word ("… in Germany", "weichen desh").
+  // So length limits are not sent; they are checked here and too-long texts go back to the model to be shortened.
+  const format = JSON.parse(JSON.stringify(z.toJSONSchema(schema), (key, value) => key === "maxLength" ? undefined : value));
   let feedback = "", best: {value: T; warnings: string[]} | undefined, errors: string[] = [];
   for (let attempt = 1; attempt <= Math.max(1, attempts); attempt++) {
-    const raw = await chat(step, {...req, user: req.user + feedback, schema: z.toJSONSchema(schema)});
+    const raw = await chat(step, {...req, user: req.user + feedback, schema: format});
     try {
       const parsed = schema.safeParse(JSON.parse(raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "")));
       if (parsed.success) {
         errors = check(parsed.data);
         if (!errors.length) return {value: parsed.data, warnings: []};
         best = {value: parsed.data, warnings: errors};
-      } else errors = parsed.error.issues.map(i => `${i.path.join(".") || "Antwort"}: ${i.message}`);
+      } else errors = parsed.error.issues.map(i => `${i.path.join(".") || "Antwort"}: ${i.code === "too_big" ? `zu lang, höchstens ${i.maximum} Zeichen bzw. Einträge. Kürzen, nicht abschneiden` : i.message}`);
     } catch { errors = ["Die Antwort war kein gültiges JSON."]; }
     feedback = `\n\n## Korrektur nötig (Versuch ${attempt + 1})\nDeine letzte Antwort hatte diese Fehler:\n${errors.map(e => `- ${e}`).join("\n")}\n\nDeine letzte Antwort:\n${raw.slice(0, 8000)}\n\nAntworte erneut vollständig und behebe genau diese Fehler.`;
   }

@@ -60,6 +60,19 @@ export function checkSlide(slide: Slide, known: Set<number>): string[] {
   const errors: string[] = [];
   const unknown = [...new Set(dataNumbers(slide).filter(n => !known.has(n)))];
   if (unknown.length) errors.push(`Zahl ${unknown.join(", ")} steht nicht in den Rohdaten. Nur Werte verwenden, die wörtlich in den Rohdaten stehen.`);
+  // Numbers inside visible texts (table cells, cards, labels) must come from the material too. Small integers are
+  // allowed without a match: they are often number words in the source ("das Achtfache", "ein Zehntel").
+  // A rounded figure in a headline ("72 %" for 72,2 %) is fine.
+  const rounded = new Set([...known].flatMap(k => [Math.round(k), Math.floor(k)]));
+  const invented = new Set<string>();
+  walk(slide, (k, v) => {
+    if (typeof v !== "string" || ["id", "notes", "type", "variant", "icon", "illustration"].includes(k)) return;
+    for (const token of v.match(/\d[\d.,]*/g) ?? []) {
+      const n = Number(token.replace(/[.,]+$/, "").replace(/\./g, "").replace(",", "."));
+      if (Number.isFinite(n) && !known.has(n) && !(Number.isInteger(n) && n <= 12) && !rounded.has(n)) invented.add(token.replace(/[.,]+$/, ""));
+    }
+  });
+  if (invented.size) errors.push(`Zahl ${[...invented].join(", ")} im Text steht nicht in den Rohdaten. Nichts ausrechnen oder ableiten; nur Werte verwenden, die wörtlich in den Rohdaten stehen.`);
   walk(slide, (k, v) => { if (typeof v === "string" && k !== "id" && /\d\.\d{1,2}(?![\d.])/.test(v)) errors.push(`Dezimalpunkt im Text "${v.slice(0, 60)}": in Texten deutsches Zahlenformat verwenden (72,2 statt 72.2).`); });
   if (slide.type !== "title" && slide.title.split(/\s+/).length < 4) errors.push(`Der Titel "${slide.title}" ist ein Thema, keine Aussage. Als ganzen Satz formulieren.`);
   return errors;
@@ -113,8 +126,9 @@ export async function visionQa(shots: {slide: Slide; png: Buffer}[], chat: Chat,
 }
 
 // --- 6 FIX: corrected spec for the affected slides only ------------------------------------------------------
-// Not fixable by editing one slide's content: image warnings, type order, and findings from the spec step itself.
-export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan"].includes(i.rule);
+// Not fixable by editing one slide's text: image warnings, type order, findings from the spec step itself, and
+// charts the vision model calls misleading (the chart is drawn by code from the numbers, and FIX must not change numbers).
+export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan", "misleading_chart"].includes(i.rule);
 
 export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Config, progress: Progress = () => {}): Promise<{deck: Deck; changed: string[]}> {
   const examples = (json<{slide: Slide; issues: Issue[]; fixed: Slide}[]>("examples/fix.json") ?? []).map((e, i) => `\n\n## Beispiel ${i + 1}\n### Spezifikation\n${JSON.stringify(e.slide)}\n\n### Befunde\n${JSON.stringify(e.issues)}\n\n### Antwort\n${JSON.stringify(e.fixed)}`).join("");

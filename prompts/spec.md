@@ -8,6 +8,7 @@ Du schreibst die JSON-Spezifikation für genau eine Folie einer Präsentation. D
 - `notes`: 3–5 ganze Sätze, die man so vortragen kann. Sie nennen die Zahlen der Folie und ordnen sie ein.
 - `source`: Messgröße, Stand und Quelle in einer Zeile, aus der Planzeile.
 - Zahlen in Zahlenfeldern (`value`, `y`, `actual`, `forecast`, `count`) sind JSON-Zahlen mit Punkt, ohne Einheit: 72.2. Die Einheit steht in `unit`. Die Software formatiert sie deutsch.
+- `unit` immer angeben, wenn die Zahlen eine Einheit haben (z. B. "Mrd. $", "Monate", "GW").
 - Zahlen in Texten schreibst du deutsch: 72,2 %, 1.250 MW, 285,9 Mrd. $.
 - Verwende nur Zahlen, die wörtlich in den Rohdaten stehen. Nichts schätzen, ableiten oder umrechnen. Fehlt ein Wert, schreibe `[__]` in den Text.
 - `category`: der Name der Gruppe, zu der ein Wert gehört (z. B. ein Land). Er bestimmt die Farbe. Verwende exakt die bereits vergebenen Kategorienamen, wenn dieselbe Gruppe gemeint ist.

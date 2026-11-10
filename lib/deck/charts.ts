@@ -95,7 +95,7 @@ export function columnsSvg(groups: {label: string; category: string; actual: num
     formatter: (p: {dataIndex: number}) => `${period ? `{p|${period}}\n` : ""}{v|${withUnit(values[p.dataIndex] ?? 0, unit)}}`,
     rich: {v: {fontSize: scale.text, fontWeight: 700, fontFamily: t.head, color: t.text, lineHeight: 38}, p: {fontSize: scale.caption, color: t.muted, lineHeight: 30}},
   });
-  const bar = {type: "bar", silent: true, barMaxWidth: 120, barGap: "18%", barCategoryGap: "32%"};
+  const bar = {type: "bar", silent: true, barMinHeight: 8, barMaxWidth: 120, barGap: "18%", barCategoryGap: "32%"};
   return svg(width, height, ctx, {
     grid: {left: 0, right: 0, top: 92, bottom: 64},
     xAxis: {type: "category", data: groups.map(g => g.label), axisTick: {show: false}, axisLine: {lineStyle: {color: t.cardBorder, width: 2}}, axisLabel: {fontSize: scale.text, color: t.text, margin: 22}},

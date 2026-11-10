@@ -13,7 +13,10 @@ Du prüfst den Screenshot einer Präsentationsfolie (1920×1080). Du meldest nur
 - Freie Fläche, großzügige Ränder, ein Hintergrundverlauf, eine dekorative Illustration.
 - Farbwahl, Schriftwahl, Anordnung, die dir nicht gefällt.
 - Eine kleine Quellenzeile unten links: sie ist absichtlich klein.
-- Sehr unterschiedlich große Balken, Säulen oder Kreise: das sind die Daten.
+- Sehr unterschiedlich große Balken, Säulen oder Kreise: das sind die Daten. Sehr kleine Werte sind als dünner Strich sichtbar, das ist korrekt.
+- Die Grafik rechts auf einer Titelfolie (Folientyp title) ist reine Dekoration ohne Daten: nie als empty oder misleading_chart melden.
+- Kreise (Folientyp circles) zeigen die Werte als Fläche, nicht als Durchmesser. Rechne nicht nach; melde nur, wenn der kleinere Wert den größeren Kreis hat.
+- Ein Zeilenumbruch an einer unschönen Stelle ist kein Fehler.
 
 ## Ausgabe
 JSON nach Schema: `slideId` wie angegeben, `issues` als Liste. Pro Fehler `type`, `element` (welches Element, mit dem sichtbaren Text benannt) und `hint` (was genau falsch ist und wie man es durch kürzeren oder anderen Inhalt behebt). Ist die Folie in Ordnung, ist `issues` leer. Im Zweifel: kein Fehler.

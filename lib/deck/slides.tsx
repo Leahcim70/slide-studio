@@ -111,7 +111,7 @@ export const templates: {[T in SlideType]: (slide: SlideOf<T>, ctx: Ctx) => Reac
         {s.support.length > 0 && <div className="support card">{s.support.map((i, k) => <div className="support-row" key={k}>
           <span data-qa={`support.${k}.label`}>{i.label}</span>
           <span className="legend-value" data-qa={`support.${k}.value`}>{withUnit(i.value, s.unit)}</span>
-          <span className="track"><span style={{width: `${Math.max(1, i.value / max * 100)}%`, background: ctx.color(i.category)}}/></span>
+          <span className="track"><span style={{width: `${i.value > 0 ? Math.max(1, i.value / max * 100) : 0}%`, background: ctx.color(i.category)}}/></span>
         </div>)}</div>}
       </div>
     </Frame>;

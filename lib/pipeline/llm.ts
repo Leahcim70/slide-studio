@@ -1,0 +1,75 @@
+import { z } from "zod";
+import type { Config, StepName } from "../config";
+import type { Log } from "../log";
+
+// One chat call per pipeline step. Model, temperature, thinking, timeout and keep_alive come from config.yaml.
+export type ChatRequest = {system: string; user: string; schema?: object; images?: string[]};
+export type Chat = (step: StepName, req: ChatRequest) => Promise<string>;
+
+export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSignal): Chat {
+  const base = new URL(config.ollama.base_url);
+  // Raw data must not leave this machine.
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)) throw new Error("Ollama muss auf diesem Rechner laufen (ollama.base_url in config.yaml).");
+  return async (step, req) => {
+    const s = config.steps[step], model = config.models[step], t0 = Date.now();
+    const body = {
+      model, stream: true, think: s.think, format: req.schema, keep_alive: s.keep_alive,
+      options: {temperature: s.temperature, num_ctx: s.num_ctx, num_predict: s.max_tokens},
+      messages: [{role: "system", content: req.system}, {role: "user", content: req.user, images: req.images}],
+    };
+    // The timeout is an idle timeout: local inference is slow but steady, so abort only when no token arrives.
+    const idle = new AbortController();
+    let timer = setTimeout(() => idle.abort(), s.timeout_s * 1000), content = "", thinking = 0, reason = "";
+    log(`${step}.request`, {model, promptChars: req.system.length + req.user.length, images: req.images?.length ?? 0});
+    try {
+      const response = await fetch(new URL("/api/chat", base), {method: "POST", body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, idle.signal]) : idle.signal, redirect: "error"});
+      if (!response.ok || !response.body) throw new Error(`Ollama meldet HTTP ${response.status} für ${model}: ${(await response.text()).slice(0, 300)}`);
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (let pending = ""; ;) {
+        const {done, value} = await reader.read();
+        clearTimeout(timer); timer = setTimeout(() => idle.abort(), s.timeout_s * 1000);
+        const lines = (pending + (value ?? "")).split("\n");
+        pending = done ? "" : lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const chunk = JSON.parse(line);
+          if (chunk.error) throw new Error(`Ollama meldet: ${String(chunk.error).slice(0, 300)}`);
+          content += chunk.message?.content ?? "";
+          thinking += (chunk.message?.thinking ?? "").length;
+          if (chunk.done) reason = chunk.done_reason ?? "";
+        }
+        if (done) break;
+      }
+      log(`${step}.response`, {model, seconds: Math.round((Date.now() - t0) / 1000), contentChars: content.length, thinkingChars: thinking, doneReason: reason, dump: content});
+      if (reason === "length") throw new Error(`${step}: Antwort am Token-Budget abgeschnitten (steps.${step}.max_tokens erhöhen).`);
+      return content;
+    } catch (error) {
+      if (idle.signal.aborted) throw new Error(`${step}: ${model} hat ${s.timeout_s} s lang kein Token geliefert (steps.${step}.timeout_s).`);
+      if (error instanceof TypeError) throw new Error(`Ollama antwortet nicht unter ${base.origin}. Läuft der Server?`);
+      throw error;
+    } finally { clearTimeout(timer); }
+  };
+}
+
+/**
+ * Structured output: the JSON Schema goes to Ollama as "format", the answer is validated here again
+ * (schema + extra checks). On failure the errors go back to the model, up to `attempts` times.
+ * A schema-valid answer that still fails the extra checks after the last attempt is returned with warnings.
+ */
+export async function structured<T>(chat: Chat, step: StepName, req: ChatRequest, schema: z.ZodType<T>, attempts: number, check: (value: T) => string[] = () => []): Promise<{value: T; warnings: string[]}> {
+  let feedback = "", best: {value: T; warnings: string[]} | undefined, errors: string[] = [];
+  for (let attempt = 1; attempt <= Math.max(1, attempts); attempt++) {
+    const raw = await chat(step, {...req, user: req.user + feedback, schema: z.toJSONSchema(schema)});
+    try {
+      const parsed = schema.safeParse(JSON.parse(raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "")));
+      if (parsed.success) {
+        errors = check(parsed.data);
+        if (!errors.length) return {value: parsed.data, warnings: []};
+        best = {value: parsed.data, warnings: errors};
+      } else errors = parsed.error.issues.map(i => `${i.path.join(".") || "Antwort"}: ${i.message}`);
+    } catch { errors = ["Die Antwort war kein gültiges JSON."]; }
+    feedback = `\n\n## Korrektur nötig (Versuch ${attempt + 1})\nDeine letzte Antwort hatte diese Fehler:\n${errors.map(e => `- ${e}`).join("\n")}\n\nDeine letzte Antwort:\n${raw.slice(0, 8000)}\n\nAntworte erneut vollständig und behebe genau diese Fehler.`;
+  }
+  if (best) return best;
+  throw new Error(`${step}: nach ${attempts} Versuchen keine gültige Antwort. Letzte Fehler: ${errors.join("; ").slice(0, 600)}`);
+}

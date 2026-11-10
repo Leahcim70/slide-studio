@@ -6,8 +6,8 @@ import { grid } from "./deck/theme";
 
 // QA step, deterministic part: the DOM lint runs in Chromium on the rendered slides.
 // lint rules, plus the extra types the vision check may report, plus "image" for image generation warnings.
-export type Rule = "overflow" | "overlap" | "margin" | "words" | "contrast" | "source" | "notes" | "repeat" | "empty" | "crowded" | "unreadable" | "misleading_chart" | "image";
-export type Issue = {slideId: string; rule: Rule; element: string; message: string; by?: "lint" | "vision" | "images"};
+export type Rule = "overflow" | "overlap" | "margin" | "words" | "contrast" | "source" | "notes" | "repeat" | "empty" | "crowded" | "unreadable" | "misleading_chart" | "image" | "numbers" | "plan";
+export type Issue = {slideId: string; rule: Rule; element: string; message: string; by?: "lint" | "vision" | "images" | "spec"};
 const limits = {...grid, maxWords: 40};
 
 // Runs inside the page: must be self-contained (no imports, no outer variables).
@@ -81,7 +81,7 @@ export async function withPage<T>(html: string, fn: (page: Page) => Promise<T>, 
     return await fn(page);
   } finally { await browser.close(); }
 }
-export const lint = async (page: Page, deck: Deck): Promise<Issue[]> => [...specLint(deck), ...await page.evaluate(domLint, limits)];
+export const lint = async (page: Page, deck: Deck, maxWords = limits.maxWords): Promise<Issue[]> => [...specLint(deck), ...await page.evaluate(domLint, {...limits, maxWords})];
 
 /** One PNG per slide: <dir>/01.png, 02.png, … */
 export async function screenshots(page: Page, dir: string) {
@@ -92,4 +92,11 @@ export async function screenshots(page: Page, dir: string) {
     await slides.nth(i).screenshot({path: files[i]});
   }
   return files;
+}
+
+/** One PNG buffer per slide, for exports. */
+export async function slidePngs(page: Page) {
+  const pngs: Buffer[] = [];
+  for (const slide of await page.locator(".slide").all()) pngs.push(await slide.screenshot());
+  return pngs;
 }

@@ -54,7 +54,8 @@ function domLint(l: typeof limits): Issue[] {
       if (w > 2 && h > 2) add("overlap", a.name, `Überlappt mit ${b.name}.`);
     }));
     const words = items.filter(it => it.name !== "eyebrow" && it.name !== "source").flatMap(it => it.text.split(/\s+/)).filter(w => /\p{L}/u.test(w)).length;
-    if (words > l.maxWords) add("words", "slide", `${words} sichtbare Wörter (höchstens ${l.maxWords}). Text kürzen, Erklärungen in die Notizen.`);
+    // Tables and the source list are reference slides: bounded by their schema (rows, cells), not by the word limit.
+    if (words > l.maxWords && !slide.matches(".t-table, .t-sources")) add("words", "slide", `${words} sichtbare Wörter (höchstens ${l.maxWords}). Text kürzen, Erklärungen in die Notizen.`);
   }
   return issues;
 }

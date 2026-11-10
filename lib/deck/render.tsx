@@ -19,10 +19,10 @@ const fontFace = (family: string) => `@font-face{font-family:"${family}";font-we
 export function renderSlides(deck: Deck, themeName: ThemeName, images: Record<string, string> = {}): string[] {
   const theme = getTheme(themeName), color = categoryColors(deck, themeName), drops = backdrop(themeName);
   return deck.slides.map((slide, index) => {
-    const bgClass = (slide.type as string) === "conclusion" ? "hl" : index % 2 ? "b" : "a";
+    const bgClass = slide.type === "conclusion" ? "hl" : index % 2 ? "b" : "a";
     return renderToStaticMarkup(<SlideView slide={slide} ctx={{
       theme, color, bgClass, backdrop: drops[bgClass], bg: bgClass === "b" ? theme.bg2 : theme.bg,
-      illustration: name => asset(`assets/illustrations/${name}.svg`, "utf8"), image: images[slide.id],
+      illustration: name => asset(`assets/illustrations/${name}.svg`, "utf8"), icon: name => asset(`assets/icons/${name}.svg`, "utf8"), image: images[slide.id],
     }}/>);
   });
 }

@@ -43,9 +43,9 @@ test("DOM lint: finds overflow, too many words, missing source and repeated type
   const broken = structuredClone(example);
   Object.assign(broken.slides[1], {source: "", notes: "", highlight: {value: "78 %", text: "Wort ".repeat(24).trim()}});
   broken.slides[2].title = "Ein viel zu langer Titel ".repeat(6);
-  broken.slides.push({...broken.slides[2], id: "s04"});
+  broken.slides.push({...broken.slides[13], id: "s15"});
   const issues = await withPage(renderDocument(broken, "dark-tech"), page => lint(page, broken));
   const found = (slideId: string, rule: string) => issues.some(i => i.slideId === slideId && i.rule === rule);
   assert.ok(found("s02", "source") && found("s02", "notes") && found("s02", "words"), JSON.stringify(issues));
-  assert.ok(found("s03", "overflow") && found("s04", "repeat"), JSON.stringify(issues));
+  assert.ok(found("s03", "overflow") && found("s15", "repeat"), JSON.stringify(issues));
 });

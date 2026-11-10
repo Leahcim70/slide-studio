@@ -1,0 +1,47 @@
+{
+  "slides": [
+    {
+      "id": "s01", "type": "title", "variant": "a",
+      "eyebrow": "KI-Rechenmacht 2026",
+      "title": "Die KI-Schere öffnet sich",
+      "subtitle": "Rechenleistung, Kapital und Modelle: USA, China und Europa im Vergleich",
+      "pills": ["Rechenleistung", "Kapital", "Modelle"],
+      "illustration": "chip",
+      "source": "Stand: November 2026 · Quellen im Anhang",
+      "notes": "Diese Präsentation vergleicht die KI-Rechenmacht der USA, Chinas und Europas. Wir sehen uns Rechenleistung, Kapital und Modellqualität an. Am Ende steht die Frage, welchen Weg Europa gehen sollte."
+    },
+    {
+      "id": "s02", "type": "donut", "variant": "a",
+      "eyebrow": "01 · Rechenleistung",
+      "title": "Fast drei Viertel der KI-Rechenleistung stehen in den USA",
+      "unit": "%",
+      "data": [
+        {"label": "USA", "value": 72.2, "category": "USA"},
+        {"label": "China", "value": 9.6, "category": "China"},
+        {"label": "EU", "value": 5.1, "category": "EU"},
+        {"label": "Malaysia", "value": 2.4, "category": "Malaysia"},
+        {"label": "Indien", "value": 1.6, "category": "Indien"},
+        {"label": "Japan", "value": 1.6, "category": "Japan"},
+        {"label": "Rest der Welt", "value": 7.5, "category": "Rest der Welt"}
+      ],
+      "center": {"value": "72 %", "label": "in den USA"},
+      "highlight": {"value": "78 %", "text": "der im 1. Halbjahr 2026 neu gelieferten Rechenleistung gingen in die USA."},
+      "source": "Anteil an der seit 2022 gelieferten KI-Chip-Leistung (H100-Äquivalente), Q2 2026 · Quelle: Epoch AI",
+      "notes": "Gemessen wird, wohin KI-Chips seit 2022 geliefert wurden, umgerechnet in H100-Äquivalente. Die USA vereinen 72,2 Prozent dieser Rechenleistung, China 9,6 und die EU 5,1 Prozent. Bei den Neulieferungen im ersten Halbjahr 2026 lag der US-Anteil sogar bei 78 Prozent."
+    },
+    {
+      "id": "s03", "type": "bars", "variant": "a",
+      "eyebrow": "02 · Privates Kapital",
+      "title": "In den USA fließt 23-mal mehr privates KI-Kapital als in China",
+      "unit": "Mrd. $",
+      "items": [
+        {"label": "USA", "value": 285.9, "category": "USA", "badge": "+160 %"},
+        {"label": "China", "value": 12.4, "category": "China", "badge": "+32 %"},
+        {"label": "Europa", "value": 20.9, "category": "EU", "badge": "+7 %"}
+      ],
+      "heroFactor": {"value": "23×", "text": "so viel privates Kapital wie in China"},
+      "source": "Private KI-Investitionen 2025, Wachstum ggü. 2024 · Quelle: Stanford HAI, AI Index Report 2026",
+      "notes": "Private Investoren haben 2025 in den USA 285,9 Milliarden Dollar in KI-Unternehmen gesteckt. Europa kommt auf 20,9 und China auf 12,4 Milliarden. Nicht enthalten sind Chinas staatliche Lenkungsfonds, der tatsächliche Abstand ist also kleiner."
+    }
+  ]
+}

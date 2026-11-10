@@ -1,0 +1,27 @@
+{
+  "scale": {"hero": 120, "title": 64, "kpi": 40, "text": 28, "caption": 24},
+  "grid": {"width": 1920, "height": 1080, "margin": 128, "bottom": 160, "sourceBottom": 64},
+  "themes": {
+    "dark-tech": {
+      "bg": "#0B1020", "bg2": "#121A3A", "glow": "#1A2550", "card": "#121A36", "cardBorder": "#26315A",
+      "text": "#EEF1F8", "muted": "#A3ADC8", "source": "#8A94B0", "accent": "#3DD6B5",
+      "highlightFrom": "#3B2FA0", "highlightTo": "#1B3A8C",
+      "cat": ["#5B8CFF", "#FF8A4C", "#3DD6B5", "#B49CFF"], "neutral": "#5A6488",
+      "head": "Sora", "body": "Inter"
+    },
+    "editorial": {
+      "bg": "#F5F3EE", "bg2": "#ECE8E0", "card": "#FBFAF7", "cardBorder": "#E3DED4",
+      "text": "#13202E", "muted": "#4A5563", "source": "#5A6472", "accent": "#AC491F",
+      "highlightFrom": "#13202E", "highlightTo": "#24364A",
+      "cat": ["#24548F", "#D97B29", "#4F9A8D", "#8C6BB1"], "neutral": "#C9C4BA",
+      "head": "Space Grotesk", "body": "Inter"
+    },
+    "corporate": {
+      "bg": "#FFFFFF", "bg2": "#F2F5F9", "card": "#F7F9FC", "cardBorder": "#DDE3EA",
+      "text": "#1B2430", "muted": "#5B6573", "source": "#676F7B", "accent": "#0966F0",
+      "highlightFrom": "#0A6CFF", "highlightTo": "#0848B8",
+      "cat": ["#0A6CFF", "#FF9F1C", "#2EC4B6", "#6C5CE7"], "neutral": "#B8C1CC",
+      "head": "DM Sans", "body": "DM Sans"
+    }
+  }
+}

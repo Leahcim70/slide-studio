@@ -1,0 +1,39 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { Deck } from "./schema";
+import { SlideView } from "./slides";
+import { backdrop, categoryColors, getTheme, themeCss, type ThemeName } from "./theme";
+
+// RENDER step: spec JSON → HTML, no model involved. Everything is inlined so the result works offline.
+const root = process.cwd();
+const cache = new Map<string, string>();
+const asset = (file: string, encoding: BufferEncoding) => {
+  const key = `${encoding}:${file}`, full = path.join(root, file);
+  if (!cache.has(key)) cache.set(key, existsSync(full) ? readFileSync(full).toString(encoding) : "");
+  return cache.get(key)!;
+};
+const fontFace = (family: string) => `@font-face{font-family:"${family}";font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,${asset(`assets/fonts/${family.toLowerCase().replace(/ /g, "-")}.woff2`, "base64")}) format("woff2")}`;
+
+/** One HTML fragment per slide (a 1920×1080 <section class="slide">). images: slide id → data URI. */
+export function renderSlides(deck: Deck, themeName: ThemeName, images: Record<string, string> = {}): string[] {
+  const theme = getTheme(themeName), color = categoryColors(deck, themeName), drops = backdrop(themeName);
+  return deck.slides.map((slide, index) => {
+    const bgClass = (slide.type as string) === "conclusion" ? "hl" : index % 2 ? "b" : "a";
+    return renderToStaticMarkup(<SlideView slide={slide} ctx={{
+      theme, color, bgClass, backdrop: drops[bgClass], bg: bgClass === "b" ? theme.bg2 : theme.bg,
+      illustration: name => asset(`assets/illustrations/${name}.svg`, "utf8"), image: images[slide.id],
+    }}/>);
+  });
+}
+
+/** Fonts, theme variables and slide CSS for a document that shows slides of this theme. */
+export function styles(themeName: ThemeName) {
+  const t = getTheme(themeName);
+  return [...new Set([t.head, t.body])].map(fontFace).join("") + themeCss(themeName) + asset("lib/deck/slide.css", "utf8");
+}
+
+/** Complete document with all slides stacked, one per PDF page. Used for lint, screenshots and PDF. */
+export function renderDocument(deck: Deck, themeName: ThemeName, images: Record<string, string> = {}) {
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${deck.slides[0].title.replace(/[<&]/g, "")}</title><style>${styles(themeName)}@page{size:1920px 1080px;margin:0}body{background:#000}</style></head><body>${renderSlides(deck, themeName, images).join("")}</body></html>`;
+}

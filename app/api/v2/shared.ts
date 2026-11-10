@@ -71,7 +71,7 @@ export async function generate(request: Request, deps: {config?: Config; chat?: 
   busy = true;
   try {
     const {input, theme} = await body(request, generateSchema);
-    const {loadConfig, ollamaChat, runPipeline} = engine(), config = deps.config ?? loadConfig();
+    const {loadConfig, ollamaChat, runPipeline, unloadModels} = engine(), config = deps.config ?? loadConfig();
     const run = new Date().toLocaleString("sv-SE").replace(" ", "_").replaceAll(":", "-"), runDir = path.join(outputDir, run);
     const abort = new AbortController(), signal = AbortSignal.any([request.signal, abort.signal]);
     const stream = new ReadableStream({
@@ -84,7 +84,7 @@ export async function generate(request: Request, deps: {config?: Config; chat?: 
           // Same log as the CLI (scripts/generate.ts): every model call with its full answer.
           const log = (event: string, data: Record<string, unknown> = {}) => appendFileSync(path.join(runDir, "pipeline.log"), JSON.stringify({time: new Date().toLocaleString("sv-SE"), event, ...data}) + "\n");
           const results = await runPipeline({
-            input, runDir, config, themes: theme === "all" ? themeNames : [theme], chat: deps.chat ?? ollamaChat(config, log, signal),
+            input, runDir, config, themes: theme === "all" ? themeNames : [theme], chat: deps.chat ?? ollamaChat(config, log, signal), freeMemory: deps.chat ? undefined : () => unloadModels(config.ollama.base_url),
             // Throwing here stops a cancelled run at its next step, also between model calls.
             onEvent: e => { signal.throwIfAborted(); log("event", e); send({type: "progress", ...e}); },
           });

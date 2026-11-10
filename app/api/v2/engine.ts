@@ -7,4 +7,5 @@ export { renderDocument, renderSlides, styles } from "../../../lib/deck/render";
 export { exportPdf, exportPptx } from "../../../lib/export";
 export { ollamaChat } from "../../../lib/pipeline/llm";
 export { runPipeline } from "../../../lib/pipeline/run";
+export { unloadModels } from "../../../lib/images";
 export { lint, withPage } from "../../../lib/qa";

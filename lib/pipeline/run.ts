@@ -25,6 +25,7 @@ export type RunOptions = {
   from?: StepId;                 // recompute from this step on; earlier steps are read from the run directory
   exports?: boolean;             // false skips HTML/PDF/PPTX
   onEvent?: (event: RunEvent) => void;
+  freeMemory?: () => Promise<void>; // called before Chromium work: a loaded 23 GB model starves the browser on a 32 GB machine
 };
 export type ThemeResult = {theme: ThemeName; dir: string; deck: Deck; issues: Issue[]; rounds: number};
 
@@ -70,6 +71,7 @@ export async function runTheme(deck: Deck, contentIssues: Issue[], theme: ThemeN
   const vision = new Map<string, Issue[]>();
   for (;;) {
     round++;
+    await o.freeMemory?.();
     const html = renderDocument(current, theme, images);
     save(dir, "04-render.html", html);
     const {found, pngs} = await withPage(html, async page => ({found: await lint(page, current, config.qa.max_words), pngs: await slidePngs(page)}));
@@ -96,6 +98,7 @@ export async function runTheme(deck: Deck, contentIssues: Issue[], theme: ThemeN
   save(dir, "deck.json", current);
   save(dir, "qa-report.json", {theme, slides: current.slides.length, rounds: round, lintErrors: issues.filter(i => i.by === "lint").length, issues: all});
   if (o.exports !== false) {
+    await o.freeMemory?.();
     say("export", "HTML, PDF und PPTX werden geschrieben …");
     save(dir, "deck.html", renderPlayer(current, theme, images));
     save(dir, "deck.pdf", await exportPdf(current, theme, images));

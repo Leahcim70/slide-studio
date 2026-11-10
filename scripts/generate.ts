@@ -6,6 +6,7 @@ import path from "node:path";
 import { loadConfig } from "../lib/config";
 import { themeNames, type ThemeName } from "../lib/deck/theme";
 import { ollamaChat } from "../lib/pipeline/llm";
+import { unloadModels } from "../lib/images";
 import { runPipeline, stepIds, type StepId } from "../lib/pipeline/run";
 
 const args = process.argv.slice(2);
@@ -25,7 +26,7 @@ async function main() {
   const log = (event: string, data: Record<string, unknown> = {}) => appendFileSync(path.join(runDir, "pipeline.log"), JSON.stringify({time: new Date().toLocaleString("sv-SE"), event, ...data}) + "\n");
   const t0 = Date.now();
   const results = await runPipeline({
-    input: readFileSync(file, "utf8"), runDir, config, from, exports, chat: ollamaChat(config, log),
+    input: readFileSync(file, "utf8"), runDir, config, from, exports, chat: ollamaChat(config, log), freeMemory: () => unloadModels(config.ollama.base_url),
     themes: theme === "all" ? themeNames : [theme as ThemeName],
     onEvent: e => { console.log(`${String(Math.round((Date.now() - t0) / 1000)).padStart(5)} s  ${e.step.padEnd(12)} ${e.message}`); log("event", e); },
   });

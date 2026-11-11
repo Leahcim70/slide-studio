@@ -10,7 +10,7 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
   const base = new URL(config.ollama.base_url);
   // Raw data must not leave this machine.
   if (!["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)) throw new Error("Ollama muss auf diesem Rechner laufen (ollama.base_url in config.yaml).");
-  const call = async (step: StepName, req: ChatRequest, think: boolean | string): Promise<string> => {
+  const call = async (step: StepName, req: ChatRequest, think: boolean | string, retry = true): Promise<string> => {
     const s = config.steps[step], model = config.models[step], t0 = Date.now();
     const body = {
       model, stream: true, think, format: req.schema, keep_alive: s.keep_alive,
@@ -49,7 +49,13 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
       return content;
     } catch (error) {
       if (idle.signal.aborted) throw new Error(`${step}: ${model} hat ${s.timeout_s} s lang kein Token geliefert (steps.${step}.timeout_s).`);
-      if (error instanceof TypeError) throw new Error(`Ollama antwortet nicht unter ${base.origin}. Läuft der Server?`);
+      if (error instanceof TypeError) {
+        // A dropped connection in the middle of a long answer must not cost a run of several hours: try once more.
+        const cause = String((error.cause as Error | undefined)?.message ?? error.message);
+        log(`${step}.connection`, {model, seconds: Math.round((Date.now() - t0) / 1000), cause, retry});
+        if (retry && !signal?.aborted) return call(step, req, think, false);
+        throw new Error(`Ollama antwortet nicht unter ${base.origin} (${cause}). Läuft der Server?`);
+      }
       throw error;
     } finally { clearTimeout(timer); }
   };

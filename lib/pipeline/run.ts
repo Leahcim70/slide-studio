@@ -68,7 +68,7 @@ export async function runTheme(deck: Deck, contentIssues: Issue[], theme: ThemeN
     if (Object.keys(images).length) save(dir, "images.json", images); // the preview app renders from the run directory
   }
   let current = deck, recheck = new Set(deck.slides.map(s => s.id)), issues: Issue[] = [], round = 0;
-  const vision = new Map<string, Issue[]>();
+  const vision = new Map<string, Issue[]>(), tried = new Set<string>();
   for (;;) {
     round++;
     await o.freeMemory?.();
@@ -89,9 +89,12 @@ export async function runTheme(deck: Deck, contentIssues: Issue[], theme: ThemeN
     save(dir, `05-qa-round${round}.json`, {round, issues});
     const todo = issues.filter(fixable);
     if (!todo.length || round > config.qa.fix_rounds) break;
-    const fixed = await fix(current, todo, o.chat, config, m => say("fix", m));
+    // Escalation: first fix the content; a slide that still has findings after that may change its type.
+    const retype = new Set(todo.map(i => i.slideId).filter(id => tried.has(id)));
+    const fixed = await fix(current, todo, o.chat, config, m => say("fix", m), retype);
+    todo.forEach(i => tried.add(i.slideId));
     save(dir, `06-fix-round${round}.json`, fixed);
-    if (!fixed.changed.length) break;
+    if (!fixed.changed.length && todo.every(i => retype.has(i.slideId))) break;
     current = fixed.deck; recheck = new Set(fixed.changed);
   }
   const all = [...contentIssues, ...imageWarnings, ...issues];

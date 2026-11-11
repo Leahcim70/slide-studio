@@ -72,6 +72,22 @@ test("fix: only affected slides are sent to the model, and a fix that changes nu
   assert.deepEqual((await fix(example, [issue], tampering.chat, config)).changed, []);
 });
 
+test("fix with type change: the model picks an allowed type, the slide is rewritten with the old numbers only", async () => {
+  const issue = {slideId: "s10", rule: "crowded" as const, element: "slide", message: "vier Karten stoßen aneinander"}, old = example.slides[9];
+  const bars = (second: number) => JSON.stringify({id: "x", type: "bars", variant: "a", eyebrow: "neu", title: "Anderer Titel als vorher hier", unit: "Mrd. €", source: "neu", notes: "neu",
+    items: [{label: "InvestAI", value: 200, category: "EU", badge: null}, {label: "Gigafactory-Fonds", value: second, category: "EU", badge: null}], heroFactor: null});
+  const prompts: string[] = [];
+  const model = (second: number) => fakeModel({fix: (user, call) => { prompts.push(user); return call === 1 ? JSON.stringify({type: "bars", reason: "Zwei Beträge lassen sich als Balken vergleichen."}) : bars(second); }});
+  const ok = await fix(example, [issue], model(20).chat, config, () => {}, new Set(["s10"]));
+  const slide = ok.deck.slides[9];
+  assert.deepEqual(ok.changed, ["s10"]); assert.equal(slide.type, "bars");
+  assert.deepEqual([slide.id, slide.title, slide.source, slide.notes, slide.eyebrow], [old.id, old.title, old.source, old.notes, old.eyebrow]); // statement, source and notes stay
+  assert.match(prompts[0], /Erlaubte Typen\n(?!.*\b(kpis|hero|timeline|title|conclusion|sources)\b)/); // not the old type, not a neighbour's, not a fixed one
+  // A rewrite with a number that is not on the old slide is discarded, the slide stays as it was.
+  const invented = await fix(example, [issue], model(35).chat, config, () => {}, new Set(["s10"]));
+  assert.deepEqual(invented.changed, []); assert.equal(invented.deck.slides[9].type, "kpis");
+});
+
 test("pipeline: raw data → saved steps, QA → fix → QA, exports; later runs resume from a step", async () => {
   const runDir = mkdtempSync(path.join(os.tmpdir(), "slide-run-"));
   // The first spec of the donut slide has far too much text; the fix returns the clean slide.

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import type { Config } from "../config";
-import { deckSchema, ICONS, ILLUSTRATIONS, slideSchemas, type Deck, type Slide, type SlideType } from "../deck/schema";
+import { deckSchema, ICONS, ILLUSTRATIONS, slideSchemas, slideTypes, type Deck, type Slide, type SlideType } from "../deck/schema";
 import type { Issue } from "../qa";
 import { structured, type Chat } from "./llm";
 import { checkPlan, planSchema, reviewSchema, type Plan, type Review } from "./plan";
@@ -144,12 +144,38 @@ export async function visionQa(shots: {slide: Slide; png: Buffer}[], chat: Chat,
 // "empty" from the vision model was free space every time in real runs, and FIX made slides worse trying to fill it.
 export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan", "misleading_chart", "empty"].includes(i.rule);
 
-export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Config, progress: Progress = () => {}): Promise<{deck: Deck; changed: string[]}> {
+
+// A slide that still fails after a content fix does not fit its type: the model picks another type (small call),
+// then the slide is written again with that type's schema and prompt. The old slide is the only material:
+// title, source and notes stay, and every number must already be on the old slide.
+const fixedTypes: SlideType[] = ["title", "conclusion", "sources"];
+async function retypeSlide(slide: Slide, found: Issue[], neighbours: SlideType[], chat: Chat, config: Config): Promise<Slide | undefined> {
+  const options = slideTypes.filter(t => !fixedTypes.includes(t) && t !== slide.type && !neighbours.includes(t));
+  if (fixedTypes.includes(slide.type) || !options.length) return;
+  const material = JSON.stringify(slide), known = knownNumbers(material), {retries} = config.steps.fix;
+  const findings = JSON.stringify(found.map(({rule, element, message}) => ({rule, element, message})));
+  const {value: choice} = await structured(chat, "fix", {system: prompt("fix-type"), user: `## Spezifikation\n${material}\n\n## Befunde\n${findings}\n\n## Erlaubte Typen\n${options.join(", ")}\n\nWähle den neuen Folientyp.`},
+    z.object({type: z.enum(options as [SlideType, ...SlideType[]]), reason: z.string()}), retries);
+  const user = `## Bisherige Folie (Typ ${slide.type}): sie ist das gesamte Material\n${material}\n\n## Befunde der Qualitätsprüfung am bisherigen Typ\n${findings}\n\n## Warum der neue Typ\n${choice.reason}\n\nTitel, Quelle und Notizen bleiben. Verwende nur Zahlen der bisherigen Folie.\nSchreibe die JSON-Spezifikation dieser Folie neu vom Typ "${choice.type}".`;
+  const {value, warnings} = await structured(chat, "fix", {system: specSystem(choice.type), user}, slideSchemas[choice.type] as z.ZodType<Slide>, retries, v => checkSlide(v, known));
+  if (warnings.length) return; // an unclean rewrite is worse than the known problem
+  return {...value, id: slide.id, type: choice.type, eyebrow: slide.eyebrow, title: slide.title, source: slide.source, notes: slide.notes} as Slide;
+}
+
+/** `retype`: ids of slides that may change their type because a content fix did not help. */
+export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Config, progress: Progress = () => {}, retype = new Set<string>()): Promise<{deck: Deck; changed: string[]}> {
   const examples = (json<{slide: Slide; issues: Issue[]; fixed: Slide}[]>("examples/fix.json") ?? []).map((e, i) => `\n\n## Beispiel ${i + 1}\n### Spezifikation\n${JSON.stringify(e.slide)}\n\n### Befunde\n${JSON.stringify(e.issues)}\n\n### Antwort\n${JSON.stringify(e.fixed)}`).join("");
   const changed: string[] = [], slides: Slide[] = [];
-  for (const slide of deck.slides) {
+  for (const [index, slide] of deck.slides.entries()) {
     const found = issues.filter(i => i.slideId === slide.id && fixable(i));
     if (!found.length) { slides.push(slide); continue; }
+    if (retype.has(slide.id)) {
+      progress(`Typwechsel ${slide.id} (${slide.type}, ${found.map(i => i.rule).join(", ")})`);
+      const next = await retypeSlide(slide, found, [slides.at(-1)?.type, deck.slides[index + 1]?.type].filter(t => t !== undefined), chat, config).catch(() => undefined);
+      if (next) { progress(`${slide.id}: ${slide.type} → ${next.type}`); changed.push(slide.id); }
+      slides.push(next ?? slide);
+      continue;
+    }
     progress(`Korrektur ${slide.id} (${found.map(i => i.rule).join(", ")})`);
     const before = dataNumbers(slide).sort().join(), old = checkTexts(slide), keepTitle = !found.some(i => /title|titel|slide|body/i.test(i.element));
     try {

@@ -77,7 +77,7 @@ Die Pipeline bündelt Aufrufe je Modell: erst alle Sichtprüfungen einer Runde, 
 2. **Sichtprüfung** (Vision-Modell, ein Screenshot je Aufruf): meldet nur echte Fehler als JSON.
 3. **Inhaltsprüfung im SPEC-Schritt**: Zahlen müssen wörtlich in den Rohdaten stehen, Texte nutzen das deutsche Zahlenformat, Titel sind Aussagen.
 
-FIX korrigiert nur betroffene Folien und darf keine Zahlen ändern; eine Korrektur, die Zahlen ändert, wird verworfen. Einen Folientyp wechseln oder eine Folie teilen kann FIX nicht.
+FIX korrigiert nur betroffene Folien und darf keine Zahlen ändern; eine Korrektur, die Zahlen ändert, wird verworfen. Hat eine Folie nach der Inhaltskorrektur weiter Befunde, darf FIX in der nächsten Runde ihren Typ wechseln: Das Modell wählt einen erlaubten Typ (`prompts/fix-type.md`; nicht der bisherige, nicht der einer Nachbarfolie, nie `title`, `conclusion`, `sources`), dann wird die Folie mit dem Schema dieses Typs neu geschrieben. Titel, Quelle und Notizen bleiben, alle Zahlen müssen schon auf der alten Folie stehen; sonst bleibt die alte Folie. Eine Folie teilen kann FIX nicht.
 
 ## Generierte Bilder (optional)
 

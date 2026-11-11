@@ -48,10 +48,14 @@ export async function runContent(o: RunOptions): Promise<{plan: Plan; deck: Deck
     save(o.runDir, file, value);
     return value;
   };
-  const s1 = await step(0, "01-storyline.json", () => { say("storyline", "Kernbotschaften und Planungstabelle …"); return storyline(o.input, o.chat, o.config, o.instructions); });
-  const s2 = await step(1, "02-art-director.json", () => { say("art_director", "Planung wird geprüft und überarbeitet …"); return artDirector(s1.plan, o.input, o.chat, o.config, o.instructions); });
+  // The run keeps what it was made from; a resumed run without instructions takes the saved ones.
+  const kept = path.join(o.runDir, "00-instructions.md");
+  const instructions = o.instructions ?? (from > 0 && existsSync(kept) ? readFileSync(kept, "utf8") : "");
+  if (from === 0) { save(o.runDir, "00-input.md", o.input); save(o.runDir, "00-instructions.md", instructions); }
+  const s1 = await step(0, "01-storyline.json", () => { say("storyline", "Kernbotschaften und Planungstabelle …"); return storyline(o.input, o.chat, o.config, instructions); });
+  const s2 = await step(1, "02-art-director.json", () => { say("art_director", "Planung wird geprüft und überarbeitet …"); return artDirector(s1.plan, o.input, o.chat, o.config, instructions); });
   say("art_director", `${s2.plan.slides.length} Folien geplant, ${(s2 as {changes?: Review["changes"]}).changes?.length ?? 0} Änderungen`);
-  const s3 = await step(2, "03-spec.json", () => spec(s2.plan, o.input, o.chat, o.config, m => say("spec", m), o.instructions));
+  const s3 = await step(2, "03-spec.json", () => spec(s2.plan, o.input, o.chat, o.config, m => say("spec", m), instructions));
   const planIssues: Issue[] = s2.warnings.map(message => ({slideId: "deck", rule: "plan", element: "plan", message, by: "spec"}));
   return {plan: s2.plan, deck: s3.deck, issues: [...planIssues, ...s3.issues]};
 }
@@ -81,7 +85,9 @@ export async function runTheme(deck: Deck, contentIssues: Issue[], theme: ThemeN
     if (config.qa.vision) {
       const shots = current.slides.map((slide, i) => ({slide, png: pngs[i]})).filter(s => recheck.has(s.slide.id));
       const seen = await visionQa(shots, o.chat, config, m => say("vision_qa", m));
-      shots.forEach(s => vision.set(s.slide.id, seen.issues.filter(i => i.slideId === s.slide.id)));
+      // Overflow is measured by the lint. A vision "overflow" on a slide the lint passed was a misreading, and FIX then cut a good title down.
+      const measured = new Set(found.filter(i => i.rule === "overflow").map(i => i.slideId));
+      shots.forEach(s => vision.set(s.slide.id, seen.issues.filter(i => i.slideId === s.slide.id && (i.rule !== "overflow" || measured.has(i.slideId)))));
       seen.failed.forEach(f => say("vision_qa", `Sichtprüfung fehlgeschlagen: ${f}`));
       say("qa", `Runde ${round}: Sichtprüfung ${[...vision.values()].flat().length} Befunde`);
     }

@@ -5,7 +5,7 @@ Du schreibst die JSON-Spezifikation für genau eine Folie einer Präsentation. D
 - `title`: die Aussage der Planzeile als ganzer Satz, höchstens 90 Zeichen. Nie nur ein Thema.
 - `eyebrow`: ein bis zwei Stichwörter zum Abschnitt, z. B. "Privates Kapital". Ohne Nummer, die setzt die Software.
 - Höchstens 40 sichtbare Wörter auf der Folie (Titel, Beschriftungen, Karten zusammen). Alles Erklärende gehört in `notes`.
-- `notes`: 3–5 ganze Sätze, die man so vortragen kann. Sie nennen die Zahlen der Folie und ordnen sie ein.
+- `notes`: 3–5 ganze Sätze, die man so vortragen kann. Sie nennen die Zahlen der Folie und ordnen sie ein. Auch hier nur Zahlen aus den Rohdaten: keine selbst gerechneten Zuwächse, Summen oder Faktoren. Zeitangaben prüfen: „im Vorjahr“ gilt nur für das Jahr direkt davor. Nicht auf die Foliennummer verweisen ("Auf Folie 4 …").
 - `source`: Messgröße, Stand und Quelle in einer Zeile, aus der Planzeile.
 - Zahlen in Zahlenfeldern (`value`, `y`, `actual`, `forecast`, `count`) sind JSON-Zahlen mit Punkt, ohne Einheit: 72.2. Die Einheit steht in `unit`. Die Software formatiert sie deutsch.
 - `unit` immer angeben, wenn die Zahlen eine Einheit haben (z. B. "Mrd. $", "Monate", "GW").

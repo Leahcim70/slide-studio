@@ -65,7 +65,7 @@ const categoriesOf = (slide: unknown) => { const out: string[] = []; walk(slide,
 
 // Decimal points in texts ("-6.5") become commas here: the models kept writing them despite three corrections.
 // Thousands separators (1.250) have three digits after the point and stay.
-const german = <T,>(slide: T): T => JSON.parse(JSON.stringify(slide), (k, v) => typeof v === "string" && !["id", "type", "variant", "icon", "illustration"].includes(k) ? v.replace(/(\d)\.(\d{1,2})(?![\d.])/g, "$1,$2") : v);
+const german = <T,>(slide: T): T => JSON.parse(JSON.stringify(slide), (k, v) => typeof v === "string" && !["id", "type", "variant", "icon", "illustration"].includes(k) ? v.replace(/(\d)\.(\d{1,2})(?![\d.])/g, "$1,$2").replace(/(\d)%/g, "$1 %") : v);
 
 /** Content checks beyond the schema. Messages go back to the model. */
 export function checkSlide(slide: Slide, known: Set<number>): string[] {
@@ -78,13 +78,17 @@ export function checkSlide(slide: Slide, known: Set<number>): string[] {
   const rounded = new Set([...known].flatMap(k => [Math.round(k), Math.floor(k)]));
   const invented = new Set<string>();
   walk(slide, (k, v) => {
-    if (typeof v !== "string" || ["id", "notes", "type", "variant", "icon", "illustration"].includes(k)) return;
+    // Notes are checked too: a growth rate worked out for the speaker ("fast 185 Prozent") is as invented as one on the slide.
+    if (typeof v !== "string" || ["id", "type", "variant", "icon", "illustration"].includes(k)) return;
     for (const token of v.match(/\d[\d.,]*/g) ?? []) {
       const n = Number(token.replace(/[.,]+$/, "").replace(/\./g, "").replace(",", "."));
       if (Number.isFinite(n) && !known.has(n) && !(Number.isInteger(n) && n <= 12) && !rounded.has(n)) invented.add(token.replace(/[.,]+$/, ""));
     }
   });
-  if (invented.size) errors.push(`Zahl ${[...invented].join(", ")} im Text steht nicht in den Rohdaten. Nichts ausrechnen oder ableiten; nur Werte verwenden, die wörtlich in den Rohdaten stehen.`);
+  if (invented.size) errors.push(`Zahl ${[...invented].join(", ")} im Text oder in den Notizen steht nicht in den Rohdaten. Nichts ausrechnen oder ableiten; nur Werte verwenden, die wörtlich in den Rohdaten stehen.`);
+  if (slide.type === "donut" && slide.unit === "%" && slide.data.reduce((n, d) => n + d.value, 0) > 100.5) errors.push("Die Anteile ergeben mehr als 100 %. Ein Donut zeigt Teile eines Ganzen: nur die Antworten auf dieselbe Frage verwenden.");
+  if (slide.type === "hero" && slide.text.trim() && slide.title.toLowerCase().includes(slide.text.trim().toLowerCase())) errors.push("`text` wiederholt den Titel. Dort steht ein Satz, der die große Zahl einordnet und im Titel noch nicht vorkommt.");
+  if (slide.type === "compare" && Math.min(slide.left.points.length, slide.right.points.length) < 2) errors.push("Jede Seite des Vergleichs braucht 2–3 Punkte, sonst steht eine fast leere Karte neben einer vollen. Punkte aus den Rohdaten ergänzen.");
   return [...errors, ...checkTexts(slide)];
 }
 
@@ -193,7 +197,9 @@ export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Confi
       const {value, warnings} = await structured(chat, "fix", {system: prompt("fix") + examples, user: `## Spezifikation\n${JSON.stringify(slide)}\n\n## Befunde\n${JSON.stringify(found.map(({rule, element, message}) => ({rule, element, message})))}\n\nGib die korrigierte Spezifikation zurück.`},
         slideSchemas[slide.type] as z.ZodType<Slide>, config.steps.fix.retries, v => [...(dataNumbers(v).sort().join() === before ? [] : ["Zahlenwerte dürfen sich nicht ändern. Nur Texte anpassen."]), ...checkTexts(v).filter(e => !old.includes(e))]);
       // A fix that still changes numbers after all attempts is discarded: a wrong figure is worse than a long text.
-      const next = warnings.length ? slide : german({...value, id: slide.id, type: slide.type, ...(keepTitle ? {title: slide.title} : {})} as Slide); // the title is the statement: only a finding about it may change it
+      // The title is the statement: only a finding about it may change it, and never into one that lost its figure ("Unternehmen setzen KI ein").
+      const keep = keepTitle || (/\d/.test(slide.title) && !/\d/.test(value.title));
+      const next = warnings.length ? slide : german({...value, id: slide.id, type: slide.type, ...(keep ? {title: slide.title} : {})} as Slide);
       if (JSON.stringify(next) !== JSON.stringify(slide)) changed.push(slide.id);
       slides.push(next);
     } catch { slides.push(slide); }

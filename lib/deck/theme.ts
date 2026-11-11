@@ -1,5 +1,5 @@
 import tokens from "../../themes.json";
-import type { Deck } from "./schema";
+import type { Deck, Slide } from "./schema";
 
 export type ThemeName = keyof typeof tokens.themes;
 export type Theme = (typeof tokens.themes)["editorial"] & {glow?: string};
@@ -32,19 +32,26 @@ export const backdrop = (name: ThemeName) => {
 
 // One colour per category for the whole deck: the four most frequent categories get a colour (ties: first appearance),
 // the rest and anything named like "Rest" are neutral. So a one-off donut segment does not use up a colour.
+const categories = (v: unknown): string[] => Array.isArray(v) ? v.flatMap(categories)
+  : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => k === "category" && typeof x === "string" ? [x] : categories(x)) : [];
+const rest = /rest|sonstig|andere|übrig|keine angabe|weiß nicht/i;
+
 export function categoryColors(deck: Deck, name: ThemeName): (category: string) => string {
   const t = getTheme(name), count = new Map<string, number>();
-  const walk = (v: unknown) => {
-    if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) {
-      if (k === "category" && typeof x === "string") count.set(x, (count.get(x) ?? 0) + 1);
-      else walk(x);
-    }
-  };
-  walk(deck.slides);
+  for (const c of categories(deck.slides)) count.set(c, (count.get(c) ?? 0) + 1);
   // Pick by frequency (stable sort: ties stay in order of first appearance), then hand out colours in order of first appearance.
-  const named = [...count].filter(([c]) => !/rest|sonstig|andere|übrig/i.test(c));
+  const named = [...count].filter(([c]) => !rest.test(c));
   const top = new Set([...named].sort((a, b) => b[1] - a[1]).slice(0, t.cat.length).map(([c]) => c));
   const coloured = named.map(([c]) => c).filter(c => top.has(c));
   return category => { const i = coloured.indexOf(category); return i >= 0 ? t.cat[i] : t.neutral; };
+}
+
+/** Colours for one slide: the deck colours, unless they would leave every category of the slide grey.
+ *  That happens with survey data, where each category occurs once in the deck; then the slide uses the palette for itself. */
+export function slideColors(deck: Deck, name: ThemeName): (slide: Slide) => (category: string) => string {
+  const t = getTheme(name), deckColor = categoryColors(deck, name);
+  return slide => {
+    const own = [...new Set(categories(slide))].filter(c => !rest.test(c));
+    return own.length && own.every(c => deckColor(c) === t.neutral) ? c => t.cat[own.indexOf(c)] ?? t.neutral : deckColor;
+  };
 }

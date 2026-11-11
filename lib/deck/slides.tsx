@@ -45,17 +45,20 @@ export const templates: {[T in SlideType]: (slide: SlideOf<T>, ctx: Ctx) => Reac
     </Frame>;
   },
   donut(s, ctx) {
+    // Shares that add up to less than 100 % get a neutral rest segment, so 59 % fills 59 % of the ring. 0 % stays in the legend only.
+    const sum = s.data.reduce((n, d) => n + d.value, 0);
+    const data = s.unit === "%" && sum < 99.5 ? [...s.data, {label: "Rest", value: Math.round((100 - sum) * 10) / 10, category: "Rest"}] : s.data;
     return <Frame slide={s} ctx={ctx}>
       <div className="split">
         <div className="donut">
-          <Raw className="chart" html={donutSvg(s.data, ctx, 540)}/>
+          <Raw className="chart" html={donutSvg(data.filter(d => d.value > 0), ctx, 540)}/>
           <div className="donut-center">
             <div className={big(s.center.value)} data-qa="center.value">{s.center.value}</div>
             {s.center.label && <div className="muted" data-qa="center.label">{s.center.label}</div>}
           </div>
         </div>
         <div className="grow col">
-          <div className="legend">{s.data.map((d, i) => <Fragment key={i}>
+          <div className="legend">{data.map((d, i) => <Fragment key={i}>
             <span className="swatch" style={{background: ctx.color(d.category)}}/>
             <span data-qa={`data.${i}.label`}>{d.label}</span>
             <span className="legend-value" data-qa={`data.${i}.value`}>{withUnit(d.value, s.unit)}</span>
@@ -104,7 +107,7 @@ export const templates: {[T in SlideType]: (slide: SlideOf<T>, ctx: Ctx) => Reac
     const max = Math.max(...s.support.map(i => i.value), 0);
     return <Frame slide={s} ctx={ctx}>
       <div className="split">
-        <div className="grow col hero-main">
+        <div className={`grow col hero-main ${s.support.length ? "" : "solo"}`}>
           <div className={big(s.value)} style={{color: "var(--accent)"}} data-qa="value">{s.value}</div>
           <div className="hero-text" data-qa="text">{s.text}</div>
         </div>

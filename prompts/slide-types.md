@@ -13,7 +13,7 @@
 | kpis | 3–4 Kennzahlen ohne gemeinsame Skala | Karten mit Icon, Zahl und kurzem Text. |
 | timeline | 3–6 datierte Schritte | Zeitstrahl, erledigt gefüllt, geplant offen. |
 | table | Werte, die nicht vergleichbar sind oder mehrere Merkmale haben | Tabelle mit höchstens 5 Spalten und 8 Zeilen. |
-| compare | Zwei Optionen oder Positionen | Zwei Karten mit je bis zu 3 Punkten und ein Fazitsatz. |
+| compare | Zwei Optionen oder Positionen mit je 2–3 Punkten Material | Zwei Karten mit je 2–3 Punkten und ein Fazitsatz. |
 | conclusion | Fazit | Genau 3 Karten mit Aussage und Beleg. Nur als vorletzte Folie. |
 | sources | Methodik und Quellen | Bis zu 4 Methodik-Hinweise, bis zu 8 Quellen. Nur als letzte Folie. |
 

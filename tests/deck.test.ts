@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { deckSchema, slideSchemas, slideTypes } from "../lib/deck/schema";
 import { renderDocument, renderSlides } from "../lib/deck/render";
-import { categoryColors, getTheme, themeNames } from "../lib/deck/theme";
+import { categoryColors, getTheme, slideColors, themeNames } from "../lib/deck/theme";
 import { lint, withPage } from "../lib/qa";
 
 const example = deckSchema.parse(JSON.parse(readFileSync("tests/fixtures/deck-example.json", "utf8")));
@@ -23,6 +23,17 @@ test("schemas: every slide type has an example, converts to JSON Schema and reje
 test("categories keep one colour across the deck, rest categories are neutral", () => {
   const color = categoryColors(example, "dark-tech"), t = getTheme("dark-tech");
   assert.deepEqual(["USA", "China", "EU", "Malaysia", "Rest der Welt", "Japan"].map(color), [t.cat[0], t.cat[1], t.cat[2], t.cat[3], t.neutral, t.neutral]);
+});
+
+test("survey data: a slide whose categories are all one-offs gets the palette for itself, and shares below 100 % get a rest segment", () => {
+  const t = getTheme("editorial"), donut = example.slides.find(s => s.type === "donut")!;
+  const scale = {...donut, id: "x1", unit: "%", data: [{label: "Überhaupt nicht", value: 59, category: "Überhaupt nicht"}, {label: "Eher wenig", value: 28, category: "Eher wenig"}, {label: "Vollständig", value: 0, category: "Vollständig"}]};
+  const deck = {slides: [...example.slides, scale]}, colors = slideColors(deck, "editorial");
+  assert.deepEqual(["Überhaupt nicht", "Eher wenig", "Rest"].map(colors(scale)), [t.cat[0], t.cat[1], t.neutral]);
+  assert.equal(colors(donut)("USA"), categoryColors(deck, "editorial")("USA")); // a slide with deck colours keeps them
+  const html = renderSlides(deck, "editorial").at(-1)!;
+  assert.match(html, />Rest<\/span><span[^>]*>13\s%</);
+  assert.equal(html.split(t.cat[0]).length - 1, 2); // ring segment and legend swatch
 });
 
 test("templates: every slide renders with data-qa fields and German number format", () => {

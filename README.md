@@ -47,6 +47,8 @@ Optionen von `generate`:
 ### Ergebnis eines Laufs
 
 ```text
+output/<lauf>/00-input.md             Rohdaten des Laufs
+output/<lauf>/00-instructions.md      Anweisungen des Laufs (gelten auch bei --from, wenn keine neuen angegeben sind)
 output/<lauf>/01-storyline.json       Kernbotschaften und Planungstabelle
 output/<lauf>/02-art-director.json    überarbeitete Planung mit Begründungen
 output/<lauf>/03-spec.json            JSON-Spezifikation aller Folien
@@ -78,7 +80,7 @@ Die Pipeline bündelt Aufrufe je Modell: erst alle Sichtprüfungen einer Runde, 
 ## Qualitätsprüfung
 
 1. **DOM-Lint** (immer, in Chromium auf den gerenderten Folien): Textüberlauf, Überlappung von Texten, Elemente außerhalb der Ränder, mehr als 40 sichtbare Wörter, fehlende Quelle oder Notizen, gleicher Folientyp wie die Vorgängerfolie, Kontrast unter 4,5:1 (unter 40 px) bzw. 3:1 (ab 40 px). `table` und `sources` sind vom Wortlimit ausgenommen; sie sind durch ihr Schema begrenzt.
-2. **Sichtprüfung** (Vision-Modell, ein Screenshot je Aufruf): meldet nur echte Fehler als JSON.
+2. **Sichtprüfung** (Vision-Modell, ein Screenshot je Aufruf): meldet nur echte Fehler als JSON. Einen Überlauf, den der DOM-Lint nicht gemessen hat, verwirft die Pipeline.
 3. **Inhaltsprüfung im SPEC-Schritt**: Zahlen müssen wörtlich in den Rohdaten stehen, Texte nutzen das deutsche Zahlenformat, Titel sind Aussagen.
 
 FIX korrigiert nur betroffene Folien und darf keine Zahlen ändern; eine Korrektur, die Zahlen ändert, wird verworfen. Hat eine Folie nach der Inhaltskorrektur weiter Befunde, darf FIX in der nächsten Runde ihren Typ wechseln: Das Modell wählt einen erlaubten Typ (`prompts/fix-type.md`; nicht der bisherige, nicht der einer Nachbarfolie, nie `title`, `conclusion`, `sources`), dann wird die Folie mit dem Schema dieses Typs neu geschrieben. Titel, Quelle und Notizen bleiben, alle Zahlen müssen schon auf der alten Folie stehen; sonst bleibt die alte Folie. Eine Folie teilen kann FIX nicht.
@@ -128,7 +130,7 @@ app/v2, app/api/v2          Vorschau, Editor, Exporte
 2. Schrift als `assets/fonts/<name-in-kleinbuchstaben-mit-bindestrich>.woff2` ablegen, falls sie neu ist.
 3. `npm test`: der Lint prüft die Beispielfolien auch im neuen Theme, unter anderem den Kontrast aller Textfarben.
 
-Kategoriefarben (`cat`) und `neutral` werden nur für Flächen verwendet; Beschriftungen stehen immer in Textfarbe.
+Die vier häufigsten Kategorien eines Decks behalten deckweit ihre Farbe. Wären auf einer Folie alle Kategorien grau (Umfragedaten: jede Antwort kommt nur einmal vor), bekommt die Folie die Palette für sich. Ein Donut mit Prozentwerten unter 100 % erhält ein graues Segment „Rest“. Kategoriefarben (`cat`) und `neutral` werden nur für Flächen verwendet; Beschriftungen stehen immer in Textfarbe.
 
 ## Tests
 

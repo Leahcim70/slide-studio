@@ -77,6 +77,24 @@ test("slide checks: unknown numbers, decimal points in text and topic titles are
   assert.match(leak, /Englisches Wort "worldwide"/); assert.match(leak, /keine Zahl/);
 });
 
+test("slide checks from the survey deck: computed figures in notes, shares above 100 %, a hero text that repeats the title, a one-point comparison", () => {
+  const known = knownNumbers(input), by = <T extends Slide["type"]>(type: T) => example.slides.find(s => s.type === type) as Extract<Slide, {type: T}>;
+  const donut = by("donut"), hero = by("hero"), compare = by("compare");
+  assert.deepEqual([donut, hero, compare].flatMap(s => checkSlide(s, known)), []);
+  assert.match(checkSlide({...donut, notes: "Das ist eine Zunahme von fast 185 Prozent."}, known).join(), /Zahl 185 im Text oder in den Notizen/);
+  assert.match(checkSlide({...donut, unit: "%", data: [...donut.data, donut.data[0]]}, known).join(), /mehr als 100 %/);
+  assert.match(checkSlide({...hero, text: hero.title.toLowerCase()}, known).join(), /wiederholt den Titel/);
+  assert.match(checkSlide({...compare, right: {...compare.right, points: compare.right.points.slice(0, 1)}}, known).join(), /2–3 Punkte/);
+});
+
+test("fix: a corrected title that lost its figure is not taken, and '66%' becomes '66 %'", async () => {
+  const index = example.slides.findIndex(s => s.type !== "title" && /\d/.test(s.title)), slide = example.slides[index];
+  const issue = {slideId: slide.id, rule: "overflow" as const, element: "title", message: "Titel zu lang"};
+  const model = fakeModel({fix: () => JSON.stringify({...slide, title: "Die USA liegen bei der Rechenleistung vorn", eyebrow: "Anteil 78%"})});
+  const fixed = (await fix(example, [issue], model.chat, config)).deck.slides[index];
+  assert.deepEqual([fixed.title, fixed.eyebrow], [slide.title, "Anteil 78 %"]);
+});
+
 test("fix: only affected slides are sent to the model, and a fix that changes numbers is discarded", async () => {
   const issue = {slideId: "s02", rule: "words" as const, element: "slide", message: "zu viele Wörter"};
   const shorter = {...example.slides[1], title: "Drei Viertel der Rechenleistung stehen in den USA"};

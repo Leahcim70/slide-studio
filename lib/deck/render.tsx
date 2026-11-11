@@ -3,7 +3,7 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Deck } from "./schema";
 import { SlideView } from "./slides";
-import { backdrop, categoryColors, getTheme, themeCss, type ThemeName } from "./theme";
+import { backdrop, getTheme, slideColors, themeCss, type ThemeName } from "./theme";
 
 // RENDER step: spec JSON → HTML, no model involved. Everything is inlined so the result works offline.
 const root = process.cwd();
@@ -17,11 +17,11 @@ const fontFace = (family: string) => `@font-face{font-family:"${family}";font-we
 
 /** One HTML fragment per slide (a 1920×1080 <section class="slide">). images: slide id → data URI. */
 export function renderSlides(deck: Deck, themeName: ThemeName, images: Record<string, string> = {}): string[] {
-  const theme = getTheme(themeName), color = categoryColors(deck, themeName), drops = backdrop(themeName);
+  const theme = getTheme(themeName), colors = slideColors(deck, themeName), drops = backdrop(themeName);
   return deck.slides.map((slide, index) => {
     const bgClass = slide.type === "conclusion" ? "hl" : index % 2 ? "b" : "a";
     return renderToStaticMarkup(<SlideView slide={slide} ctx={{
-      theme, color, bgClass, backdrop: drops[bgClass], bg: bgClass === "b" ? theme.bg2 : theme.bg,
+      theme, color: colors(slide), bgClass, backdrop: drops[bgClass], bg: bgClass === "b" ? theme.bg2 : theme.bg,
       illustration: name => asset(`assets/illustrations/${name}.svg`, "utf8"), icon: name => asset(`assets/icons/${name}.svg`, "utf8"), image: images[slide.id],
     }}/>);
   });

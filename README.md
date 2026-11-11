@@ -39,6 +39,7 @@ Optionen von `generate`:
 | `--from storyline\|art_director\|spec\|render` | Ab diesem Schritt neu rechnen; frühere Schritte werden aus dem Laufverzeichnis gelesen |
 | `--no-vision` | Sichtprüfung auslassen (der DOM-Lint läuft immer) |
 | `--no-export` | Kein HTML/PDF/PPTX schreiben |
+| `--images` | Bilderzeugung für diesen Lauf einschalten (sonst `images.enabled` in `config.yaml`) |
 
 ### Ergebnis eines Laufs
 
@@ -86,7 +87,7 @@ npm run images:setup -- --check   # Status: venv, mflux, Modelle, Gewichte
 npm run images:setup              # lädt die Gewichte des konfigurierten Modells (flux2-klein-4b: ca. 16 GB)
 ```
 
-Danach `images.enabled: true` in `config.yaml`. Bilder gibt es nur für Titelfolien, sie werden nach den LLM-Schritten erzeugt (die Sprachmodelle werden vorher entladen) und unter `.cache/images/` nach Prompt, Modell, Seed und Größe abgelegt, sodass Korrekturläufe nichts neu erzeugen. Fehlt der Provider, fehlen die Gewichte oder läuft die Erzeugung in den Timeout, bleibt die SVG-Illustration und der `qa-report` bekommt eine Warnung. Der Provider `ollama` ist nur ein Platzhalter, bis Ollama Bildmodelle über die API anbietet.
+Danach `images.enabled: true` in `config.yaml` oder `--images` beim Aufruf. Der Prompt enthält nur die Substantive des Titels und die Theme-Farben als Farbwörter: Ganze Sätze und Hex-Codes zeichnet das Bildmodell als verstümmelte Schrift ins Bild. Bilder gibt es nur für Titelfolien, sie werden nach den LLM-Schritten erzeugt (die Sprachmodelle werden vorher entladen) und unter `.cache/images/` nach Prompt, Modell, Seed und Größe abgelegt, sodass Korrekturläufe nichts neu erzeugen. Fehlt der Provider, fehlen die Gewichte oder läuft die Erzeugung in den Timeout, bleibt die SVG-Illustration und der `qa-report` bekommt eine Warnung. Der Provider `ollama` ist nur ein Platzhalter, bis Ollama Bildmodelle über die API anbietet.
 
 ## Aufbau
 

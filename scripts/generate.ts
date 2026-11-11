@@ -1,6 +1,6 @@
 // Raw data → presentation, without manual steps.
 // npm run generate -- <rohdaten.md> [--theme dark-tech|editorial|corporate|all] [--out output/<lauf>]
-//                     [--from storyline|art_director|spec|render] [--no-vision] [--no-export]
+//                     [--from storyline|art_director|spec|render] [--no-vision] [--no-export] [--images]
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { loadConfig } from "../lib/config";
@@ -17,8 +17,9 @@ async function main() {
   const config = loadConfig(), theme = flag("theme") ?? config.theme, from = (flag("from") ?? "storyline") as StepId;
   const runDir = flag("out") ?? path.join("output", new Date().toLocaleString("sv-SE").replace(" ", "_").replaceAll(":", "-"));
   if (toggle("no-vision")) config.qa.vision = false;
+  if (toggle("images")) config.images.enabled = true;
   const exports = !toggle("no-export"), file = args[0];
-  if (!file) throw new Error("Aufruf: npm run generate -- <rohdaten.md> [--theme …] [--out …] [--from …] [--no-vision] [--no-export]");
+  if (!file) throw new Error("Aufruf: npm run generate -- <rohdaten.md> [--theme …] [--out …] [--from …] [--no-vision] [--no-export] [--images]");
   if (theme !== "all" && !themeNames.includes(theme as ThemeName)) throw new Error(`Unbekanntes Theme "${theme}". Verfügbar: ${themeNames.join(", ")}, all`);
   if (!stepIds.includes(from)) throw new Error(`Unbekannter Schritt "${from}". Verfügbar: ${stepIds.join(", ")}`);
   mkdirSync(runDir, {recursive: true});

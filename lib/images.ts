@@ -82,13 +82,23 @@ export function createImageGenerator(cfg: ImageConfig, opts: ImageOptions = {}):
   };
 }
 
-/** Prompt from the slide's statement and the theme. The German phrase is mandatory; the English copy is for the models. */
-export function imagePrompt(slide: {title: string; subtitle?: string}, themeName: ThemeName) {
-  const t = getTheme(themeName), colours = [t.bg, t.accent, ...t.cat].join(", ");
-  const style = parseInt(t.bg.slice(1, 3), 16) < 128 ? "dunkler Hintergrund, leuchtende geometrische Formen" : "heller Hintergrund, ruhige flächige Formen";
-  return `Hintergrundbild für die Titelfolie einer Präsentation. Thema: ${[slide.title, slide.subtitle].filter(Boolean).join(" – ")}. Stil: ${themeName}, ${style}, `
-    + `abstrakt, keine Personen, kein Text, keine Schrift, keine Logos, Farbpalette ${colours}. `
-    + `Abstract illustration, no people, no text, no lettering, no logos, colour palette ${colours}.`;
+// The image model draws whatever looks like copy: a title sentence or a hex code in the prompt came back as garbled lettering.
+// So colours go in as words and the slide's statement as its nouns only.
+export const colourName = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (d < 0.12) return l < 0.25 ? "Schwarz" : l > 0.8 ? "Weiß" : "Grau";
+  const h = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+  const name = h < 20 || h >= 340 ? "Rot" : h < 45 ? "Orange" : h < 70 ? "Gelb" : h < 165 ? "Grün" : h < 200 ? "Türkis" : h < 255 ? "Blau" : h < 290 ? "Violett" : "Magenta";
+  return l < 0.25 ? `sehr dunkles ${name}` : l > 0.8 ? `sehr helles ${name}` : name;
+};
+
+/** Prompt from the nouns of the slide's title and the theme colours. The German phrase is mandatory. */
+export function imagePrompt(slide: {title: string}, themeName: ThemeName) {
+  const t = getTheme(themeName), colours = [...new Set([t.bg, t.accent, ...t.cat].map(colourName))].join(", ");
+  // ponytail: nouns = capitalised words after the first one (German); a noun in first position is missed.
+  const nouns = [...new Set(slide.title.split(/[^\p{L}-]+/u).slice(1).filter(w => /^\p{Lu}/u.test(w)))].join(", ");
+  const style = parseInt(t.bg.slice(1, 3), 16) < 128 ? "Dunkler Hintergrund, leuchtende geometrische Formen" : "Heller Hintergrund, ruhige flächige Formen";
+  return `Abstrakte Illustration${nouns ? ` zu den Begriffen ${nouns}` : ""}. ${style}, abstrakt, keine Personen, kein Text, keine Schrift, keine Logos, Farbpalette ${colours}.`;
 }
 
 // Slide types that get a generated image. Chapter slides belong here once such a type exists.
@@ -102,7 +112,7 @@ export async function generateDeckImages(deck: Deck, themeName: ThemeName, confi
   // One after the other: the model needs the memory for itself.
   for (const slide of deck.slides.filter(s => IMAGE_SLIDES.includes(s.type))) {
     try {
-      const prompt = imagePrompt({title: slide.title, subtitle: "subtitle" in slide ? slide.subtitle : ""}, themeName);
+      const prompt = imagePrompt(slide, themeName);
       const {path: file} = await createImageGenerator(config.images, opts)({prompt, width, height, seed});
       images[slide.id] = `data:image/png;base64,${readFileSync(file).toString("base64")}`;
     } catch (error) {

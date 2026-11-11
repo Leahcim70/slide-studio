@@ -8,7 +8,7 @@ import path from "node:path";
 import { configSchema } from "../lib/config";
 import { deckSchema } from "../lib/deck/schema";
 import { getTheme, themeNames } from "../lib/deck/theme";
-import { MFLUX_BIN, createImageGenerator, generateDeckImages, imageHash, imagePrompt, modelSize, run, unloadModels, weightsReady, type ImageProvider } from "../lib/images";
+import { MFLUX_BIN, colourName, createImageGenerator, generateDeckImages, imageHash, imagePrompt, modelSize, run, unloadModels, weightsReady, type ImageProvider } from "../lib/images";
 
 const deck = deckSchema.parse(JSON.parse(readFileSync("tests/fixtures/deck-example.json", "utf8")));
 const titles = deck.slides.filter(s => s.type === "title");
@@ -54,12 +54,14 @@ test("images: only title slides get an image, and a cache hit does not call the 
   assert.equal(existsSync(path.join(dir, `${imageHash({prompt: "p", width: 1920, height: 1080, seed: 1}, config().images)}.png`)), false);
 });
 
-test("images: the prompt carries the mandatory phrase, the theme colours and the slide's statement", () => {
+test("images: the prompt carries the mandatory phrase, the theme colours as words and the title's nouns – nothing the model could draw as lettering", () => {
   for (const name of themeNames) {
-    const t = getTheme(name), prompt = imagePrompt({title: "KI braucht Strom", subtitle: "Ein Überblick"}, name);
-    assert.ok(prompt.includes(`abstrakt, keine Personen, kein Text, keine Schrift, keine Logos, Farbpalette ${[t.bg, t.accent, ...t.cat].join(", ")}`), prompt);
-    assert.match(prompt, /KI braucht Strom – Ein Überblick/);
+    const t = getTheme(name), prompt = imagePrompt({title: "Die USA dominieren die Rechenmacht, China schließt den Modell-Abstand"}, name);
+    assert.ok(prompt.includes(`abstrakt, keine Personen, kein Text, keine Schrift, keine Logos, Farbpalette ${colourName(t.bg)}, `), prompt);
+    assert.match(prompt, /zu den Begriffen USA, Rechenmacht, China, Modell-Abstand\./);
+    assert.doesNotMatch(prompt, /#[0-9a-f]{3,6}|dominieren|Titelfolie/i);
   }
+  assert.deepEqual(["#000000", "#ffffff", "#1d4ed8", "#c2410c"].map(colourName), ["Schwarz", "Weiß", "Blau", "Rot"]);
 });
 
 test("images: seed, size, model, steps and quantize each change the hash; the model size is 16:9 in multiples of 16", () => {

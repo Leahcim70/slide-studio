@@ -21,7 +21,7 @@ export const stepIds = ["storyline", "art_director", "spec", "render"] as const;
 export type StepId = typeof stepIds[number];
 export type RunEvent = {step: string; message: string};
 export type RunOptions = {
-  input: string; runDir: string; themes: ThemeName[]; config: Config; chat: Chat;
+  input: string; instructions?: string; runDir: string; themes: ThemeName[]; config: Config; chat: Chat;
   from?: StepId;                 // recompute from this step on; earlier steps are read from the run directory
   exports?: boolean;             // false skips HTML/PDF/PPTX
   onEvent?: (event: RunEvent) => void;
@@ -48,10 +48,10 @@ export async function runContent(o: RunOptions): Promise<{plan: Plan; deck: Deck
     save(o.runDir, file, value);
     return value;
   };
-  const s1 = await step(0, "01-storyline.json", () => { say("storyline", "Kernbotschaften und Planungstabelle …"); return storyline(o.input, o.chat, o.config); });
-  const s2 = await step(1, "02-art-director.json", () => { say("art_director", "Planung wird geprüft und überarbeitet …"); return artDirector(s1.plan, o.input, o.chat, o.config); });
+  const s1 = await step(0, "01-storyline.json", () => { say("storyline", "Kernbotschaften und Planungstabelle …"); return storyline(o.input, o.chat, o.config, o.instructions); });
+  const s2 = await step(1, "02-art-director.json", () => { say("art_director", "Planung wird geprüft und überarbeitet …"); return artDirector(s1.plan, o.input, o.chat, o.config, o.instructions); });
   say("art_director", `${s2.plan.slides.length} Folien geplant, ${(s2 as {changes?: Review["changes"]}).changes?.length ?? 0} Änderungen`);
-  const s3 = await step(2, "03-spec.json", () => spec(s2.plan, o.input, o.chat, o.config, m => say("spec", m)));
+  const s3 = await step(2, "03-spec.json", () => spec(s2.plan, o.input, o.chat, o.config, m => say("spec", m), o.instructions));
   const planIssues: Issue[] = s2.warnings.map(message => ({slideId: "deck", rule: "plan", element: "plan", message, by: "spec"}));
   return {plan: s2.plan, deck: s3.deck, issues: [...planIssues, ...s3.issues]};
 }

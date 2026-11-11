@@ -59,6 +59,7 @@ export default function Studio() {
   const dialog = useRef<HTMLDialogElement>(null), request = useRef<AbortController>(null);
   const [input, setInput] = useState("");
   const [title, setTitle] = useState("");
+  const [instructions, setInstructions] = useState("");
   const [genTheme, setGenTheme] = useState<"all" | ThemeName>("all");
   const [progress, setProgress] = useState<string[]>([]);
   const [generating, setGenerating] = useState(false);
@@ -138,7 +139,7 @@ export default function Studio() {
     request.current = abort; setGenerating(true); setGenError(""); setProgress([]);
     const say = (line: string) => setProgress(lines => [...lines, `${String(Math.round((Date.now() - t0) / 1000)).padStart(4)} s  ${line}`]);
     try {
-      const response = await fetch("/api/v2/generate", {method: "POST", signal: abort.signal, headers: {"Content-Type": "application/json"}, body: JSON.stringify({input, theme: genTheme, title})});
+      const response = await fetch("/api/v2/generate", {method: "POST", signal: abort.signal, headers: {"Content-Type": "application/json"}, body: JSON.stringify({input, theme: genTheme, title, instructions})});
       if (!response.ok || !response.body) throw new Error((await response.json().catch(() => ({}))).error ?? `Der Server meldet HTTP ${response.status}.`);
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let run = "";
@@ -230,6 +231,8 @@ export default function Studio() {
       <h2>Neue Präsentation</h2>
       <label htmlFor="v2-title">Titel</label>
       <input id="v2-title" type="text" maxLength={120} value={title} onChange={e => setTitle(e.target.value)} disabled={generating} placeholder="Optional – unter diesem Namen steht die Präsentation in der Liste."/>
+      <label htmlFor="v2-instructions">Anweisungen</label>
+      <textarea id="v2-instructions" className="brief" maxLength={4000} value={instructions} onChange={e => setInstructions(e.target.value)} disabled={generating} placeholder="Optional – Zielgruppe, Schwerpunkt, Ton, Umfang. Gilt für die ganze Präsentation."/>
       <label htmlFor="v2-input">Rohdaten</label>
       <textarea id="v2-input" value={input} onChange={e => setInput(e.target.value)} disabled={generating} placeholder="Zahlen, Notizen, Quellen – als Text oder Markdown einfügen."/>
       <div className="row">

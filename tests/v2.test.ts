@@ -102,7 +102,7 @@ test("generate: validates input, streams the run events and the new run, one gen
     if (step === "vision_qa") return JSON.stringify({slideId: /slideId: (\w+)/.exec(req.user)![1], issues: []});
     return JSON.stringify(example.slides.find(s => s.id === /"id":"(\w+)"/.exec(req.user)![1]));
   };
-  const deps = {chat, config: loadConfig("/nonexistent/config.yaml")}, title = `Prüf-Titel ${process.pid}: KI & Größe`, body = {input: JSON.stringify(example), theme: "corporate", title};
+  const deps = {chat, config: loadConfig("/nonexistent/config.yaml")}, title = `Prüf-Titel ${process.pid}: KI & Größe`, body = {input: JSON.stringify(example), theme: "corporate", title, instructions: "Für den Vorstand, nüchterner Ton."};
   const response = await generate(post("/generate", body), deps);
   await assert.rejects(generate(post("/generate", body), deps), {status: 429});
   assert.equal(response.headers.get("Content-Type"), "application/x-ndjson");
@@ -111,6 +111,7 @@ test("generate: validates input, streams the run events and the new run, one gen
   created.push(path.join("output", result.run));
   // The title only names the run; the model does not see it.
   assert.equal(result.run, `pruef-titel-${process.pid}-ki-groesse`); assert.ok(!storylineInput.includes("Prüf-Titel"));
+  assert.match(storylineInput, /^## Vorgaben des Auftraggebers\nFür den Vorstand, nüchterner Ton\.\n/); // general instructions lead the request
   assert.match(runName(""), /^\d{4}-\d\d-\d\d_/); assert.match(runName("Ärger", () => true), /^aerger-\d{4}-/); assert.match(runName("../..//"), /^\d{4}-/);
   assert.ok(events.some(e => e.type === "progress" && e.step === "storyline"));
   assert.ok(events.some(e => e.type === "progress" && e.step === "qa" && e.message.startsWith("[corporate]")));

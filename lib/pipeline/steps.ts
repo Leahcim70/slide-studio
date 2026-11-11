@@ -18,22 +18,25 @@ const renumber = <T extends Plan>(p: T): T => ({...p, slides: p.slides.map((r, i
 type Progress = (message: string) => void;
 
 // --- 1 STORYLINE: raw data → key messages + planning table ------------------------------------------------
-export async function storyline(input: string, chat: Chat, config: Config): Promise<{plan: Plan; warnings: string[]}> {
+// General instructions from the user (audience, tone, focus). They steer the content steps; numbers still come from the raw data only.
+const brief = (instructions: string) => instructions.trim() ? `## Vorgaben des Auftraggebers\n${instructions.trim()}\n\nDiese Vorgaben gelten für Aufbau, Schwerpunkt, Zielgruppe und Ton. Sie ändern weder das Antwortformat noch die Regeln; Zahlen stammen weiter nur aus den Rohdaten.\n\n` : "";
+
+export async function storyline(input: string, chat: Chat, config: Config, instructions = ""): Promise<{plan: Plan; warnings: string[]}> {
   const examples = sets.map((s, i) => {
     const raw = read(`examples/${s}/rohdaten.md`), plan = json<Review>(`examples/${s}/plan.json`);
     return raw && plan ? `\n\n## Beispiel ${i + 1}\n### Rohdaten\n${raw}\n\n### Antwort\n${JSON.stringify(planOnly(plan))}` : "";
   }).join("");
-  const {value, warnings} = await structured(chat, "storyline", {system: prompt("storyline") + examples, user: `## Rohdaten\n${input}\n\nErstelle Kernbotschaften und Planungstabelle für diese Rohdaten.`}, planSchema, config.steps.storyline.retries, checkPlan);
+  const {value, warnings} = await structured(chat, "storyline", {system: prompt("storyline") + examples, user: `${brief(instructions)}## Rohdaten\n${input}\n\nErstelle Kernbotschaften und Planungstabelle für diese Rohdaten.`}, planSchema, config.steps.storyline.retries, checkPlan);
   return {plan: renumber(value), warnings};
 }
 
 // --- 2 ART DIRECTOR: critique and revise the plan ---------------------------------------------------------
-export async function artDirector(plan: Plan, input: string, chat: Chat, config: Config): Promise<{plan: Plan; changes: Review["changes"]; warnings: string[]}> {
+export async function artDirector(plan: Plan, input: string, chat: Chat, config: Config, instructions = ""): Promise<{plan: Plan; changes: Review["changes"]; warnings: string[]}> {
   const examples = sets.map((s, i) => {
     const raw = read(`examples/${s}/rohdaten.md`), draft = json<Plan>(`examples/${s}/plan-draft.json`), revised = json<Review>(`examples/${s}/plan.json`);
     return raw && draft && revised ? `\n\n## Beispiel ${i + 1}\n### Rohdaten\n${raw}\n\n### Entwurf\n${JSON.stringify(draft)}\n\n### Antwort\n${JSON.stringify(revised)}` : "";
   }).join("");
-  const {value, warnings} = await structured(chat, "art_director", {system: prompt("art-director") + examples, user: `## Rohdaten\n${input}\n\n## Entwurf\n${JSON.stringify(plan)}\n\nPrüfe den Entwurf und gib die überarbeitete Planung zurück.`}, reviewSchema, config.steps.art_director.retries, checkPlan);
+  const {value, warnings} = await structured(chat, "art_director", {system: prompt("art-director") + examples, user: `${brief(instructions)}## Rohdaten\n${input}\n\n## Entwurf\n${JSON.stringify(plan)}\n\nPrüfe den Entwurf und gib die überarbeitete Planung zurück.`}, reviewSchema, config.steps.art_director.retries, checkPlan);
   return {plan: renumber(planOnly(value)), changes: value.changes, warnings};
 }
 
@@ -106,13 +109,13 @@ function specSystem(type: SlideType) {
   return `${prompt("spec")}\n\n## Folientyp dieser Folie: ${type}` + [...same, ...other].map((e, i) => `\n\n## Beispiel ${i + 1}\n${e}`).join("");
 }
 
-export async function spec(plan: Plan, input: string, chat: Chat, config: Config, progress: Progress = () => {}): Promise<{deck: Deck; issues: Issue[]}> {
+export async function spec(plan: Plan, input: string, chat: Chat, config: Config, progress: Progress = () => {}, instructions = ""): Promise<{deck: Deck; issues: Issue[]}> {
   const known = knownNumbers(input), slides: Slide[] = [], issues: Issue[] = [], categories = new Set<string>();
   const overview = plan.slides.map(r => `${r.nr}. [${r.type}] ${r.statement}`).join("\n");
   let numbered = 0;
   for (const row of plan.slides) {
     progress(`Folie ${row.nr} von ${plan.slides.length} (${row.type})`);
-    const user = `## Kernbotschaften\n${plan.keyMessages.map(m => `- ${m}`).join("\n")}\n\n## Alle Folien\n${overview}\n\n## Bereits vergebene Kategorienamen\n${[...categories].join(", ") || "(noch keine)"}\n\n## Rohdaten\n${input}\n\n## Planzeile dieser Folie\n${JSON.stringify(row)}\n\nSchreibe die JSON-Spezifikation für Folie ${row.nr} vom Typ "${row.type}".`;
+    const user = `${brief(instructions)}## Kernbotschaften\n${plan.keyMessages.map(m => `- ${m}`).join("\n")}\n\n## Alle Folien\n${overview}\n\n## Bereits vergebene Kategorienamen\n${[...categories].join(", ") || "(noch keine)"}\n\n## Rohdaten\n${input}\n\n## Planzeile dieser Folie\n${JSON.stringify(row)}\n\nSchreibe die JSON-Spezifikation für Folie ${row.nr} vom Typ "${row.type}".`;
     const {value, warnings} = await structured(chat, "spec", {system: specSystem(row.type), user}, slideSchemas[row.type] as z.ZodType<Slide>, config.steps.spec.retries, s => checkSlide(s, known));
     // Ids and eyebrow numbers are set here, not by the model.
     const id = `s${String(row.nr).padStart(2, "0")}`, word = value.eyebrow.replace(/^[\d\s·.\-–:]+/, "");

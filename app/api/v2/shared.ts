@@ -60,7 +60,7 @@ export async function body<T>(request: Request, schema: z.ZodType<T>, limit = 2 
   return schema.parse(json);
 }
 
-const generateSchema = z.object({input: z.string().trim().min(1).max(500_000), theme: z.union([z.literal("all"), themeSchema]), title: z.string().trim().max(120).default("")});
+const generateSchema = z.object({input: z.string().trim().min(1).max(500_000), theme: z.union([z.literal("all"), themeSchema]), title: z.string().trim().max(120).default(""), instructions: z.string().trim().max(4000).default("")});
 // The title is for the user's own organisation only: it names the run directory and never reaches the model. Without a title or when that name is taken, the timestamp does.
 export function runName(title: string, taken: (name: string) => boolean = name => existsSync(path.join(outputDir, name))) {
   const stamp = new Date().toLocaleString("sv-SE").replace(" ", "_").replaceAll(":", "-");
@@ -76,7 +76,7 @@ export async function generate(request: Request, deps: {config?: Config; chat?: 
   if (busy) throw new HttpError("Es wird bereits eine Präsentation erstellt. Bitte warten oder abbrechen.", 429);
   busy = true;
   try {
-    const {input, theme, title} = await body(request, generateSchema);
+    const {input, theme, title, instructions} = await body(request, generateSchema);
     const {loadConfig, ollamaChat, runPipeline, unloadModels} = engine(), config = deps.config ?? loadConfig();
     const run = runName(title), runDir = path.join(outputDir, run);
     const abort = new AbortController(), signal = AbortSignal.any([request.signal, abort.signal]);
@@ -90,7 +90,7 @@ export async function generate(request: Request, deps: {config?: Config; chat?: 
           // Same log as the CLI (scripts/generate.ts): every model call with its full answer.
           const log = (event: string, data: Record<string, unknown> = {}) => appendFileSync(path.join(runDir, "pipeline.log"), JSON.stringify({time: new Date().toLocaleString("sv-SE"), event, ...data}) + "\n");
           const results = await runPipeline({
-            input, runDir, config, themes: theme === "all" ? themeNames : [theme], chat: deps.chat ?? ollamaChat(config, log, signal), freeMemory: deps.chat ? undefined : () => unloadModels(config.ollama.base_url),
+            input, instructions, runDir, config, themes: theme === "all" ? themeNames : [theme], chat: deps.chat ?? ollamaChat(config, log, signal), freeMemory: deps.chat ? undefined : () => unloadModels(config.ollama.base_url),
             // Throwing here stops a cancelled run at its next step, also between model calls.
             onEvent: e => { signal.throwIfAborted(); log("event", e); send({type: "progress", ...e}); },
           });

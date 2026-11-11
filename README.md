@@ -30,7 +30,7 @@ npm run render -- tests/fixtures/deck-example.json --theme editorial --out outpu
 npm run dev            # http://127.0.0.1:3000/v2
 ```
 
-In `/v2` legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel dient nur der eigenen Ordnung: Er benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und damit den Eintrag in der Laufliste. An das Modell geht er nicht.
+In `/v2` legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel dient nur der eigenen Ordnung: Er benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und damit den Eintrag in der Laufliste. An das Modell geht er nicht. Unter „Anweisungen" stehen allgemeine Vorgaben für die ganze Präsentation (Zielgruppe, Schwerpunkt, Ton); sie gehen an die Schritte STORYLINE, ART DIRECTOR und SPEC. Zahlen kommen weiter nur aus den Rohdaten.
 
 Optionen von `generate`:
 
@@ -41,6 +41,7 @@ Optionen von `generate`:
 | `--from storyline\|art_director\|spec\|render` | Ab diesem Schritt neu rechnen; frühere Schritte werden aus dem Laufverzeichnis gelesen |
 | `--no-vision` | Sichtprüfung auslassen (der DOM-Lint läuft immer) |
 | `--no-export` | Kein HTML/PDF/PPTX schreiben |
+| `--instructions "<text>"` | Allgemeine Vorgaben für die Präsentation (Zielgruppe, Schwerpunkt, Ton) |
 | `--images` | Bilderzeugung für diesen Lauf einschalten (sonst `images.enabled` in `config.yaml`) |
 
 ### Ergebnis eines Laufs

@@ -55,6 +55,10 @@ const walk = (v: unknown, visit: (key: string, value: unknown) => void, key = ""
 const dataNumbers = (slide: unknown) => { const out: number[] = []; walk(slide, (k, v) => { if (typeof v === "number" && k !== "highlightRow") out.push(v); }); return out; };
 const categoriesOf = (slide: unknown) => { const out: string[] = []; walk(slide, (k, v) => { if (k === "category" && typeof v === "string") out.push(v); }); return out; };
 
+// Decimal points in texts ("-6.5") become commas here: the models kept writing them despite three corrections.
+// Thousands separators (1.250) have three digits after the point and stay.
+const german = <T,>(slide: T): T => JSON.parse(JSON.stringify(slide), (k, v) => typeof v === "string" && !["id", "type", "variant", "icon", "illustration"].includes(k) ? v.replace(/(\d)\.(\d{1,2})(?![\d.])/g, "$1,$2") : v);
+
 /** Content checks beyond the schema. Messages go back to the model. */
 export function checkSlide(slide: Slide, known: Set<number>): string[] {
   const errors: string[] = [];
@@ -83,7 +87,6 @@ export function checkTexts(slide: Slide): string[] {
   const errors: string[] = [];
   walk(slide, (k, v) => {
     if (typeof v !== "string" || ["id", "type", "variant", "icon", "illustration", "source"].includes(k)) return;
-    if (/\d\.\d{1,2}(?![\d.])/.test(v)) errors.push(`Dezimalpunkt im Text "${v.slice(0, 60)}": in Texten deutsches Zahlenformat verwenden (72,2 statt 72.2).`);
     if (k === "value" && !/\d/.test(v)) errors.push(`"${v}" im Feld value ist keine Zahl. Dort steht die große Zahl der Karte, z. B. "14,7" oder "8×".`);
     if (k !== "notes" && slide.type !== "sources" && english.test(v)) errors.push(`Englisches Wort "${english.exec(v)![0]}" in "${v.slice(0, 60)}": alle Texte auf Deutsch.`);
   });
@@ -114,7 +117,7 @@ export async function spec(plan: Plan, input: string, chat: Chat, config: Config
     // Ids and eyebrow numbers are set here, not by the model.
     const id = `s${String(row.nr).padStart(2, "0")}`, word = value.eyebrow.replace(/^[\d\s·.\-–:]+/, "");
     const eyebrow = row.type === "title" || row.type === "sources" ? word : `${String(++numbered).padStart(2, "0")} · ${word}`.slice(0, 40);
-    slides.push({...value, id, eyebrow});
+    slides.push(german({...value, id, eyebrow}));
     categoriesOf(value).forEach(c => categories.add(c));
     issues.push(...warnings.map(message => ({slideId: id, rule: /^(Zahl|Dezimal)/.test(message) ? "numbers" as const : "plan" as const, element: "slide", message, by: "spec" as const})));
   }
@@ -159,7 +162,7 @@ async function retypeSlide(slide: Slide, found: Issue[], neighbours: SlideType[]
   const user = `## Bisherige Folie (Typ ${slide.type}): sie ist das gesamte Material\n${material}\n\n## Befunde der Qualitätsprüfung am bisherigen Typ\n${findings}\n\n## Warum der neue Typ\n${choice.reason}\n\nTitel, Quelle und Notizen bleiben. Verwende nur Zahlen der bisherigen Folie.\nSchreibe die JSON-Spezifikation dieser Folie neu vom Typ "${choice.type}".`;
   const {value, warnings} = await structured(chat, "fix", {system: specSystem(choice.type), user}, slideSchemas[choice.type] as z.ZodType<Slide>, retries, v => checkSlide(v, known));
   if (warnings.length) return; // an unclean rewrite is worse than the known problem
-  return {...value, id: slide.id, type: choice.type, eyebrow: slide.eyebrow, title: slide.title, source: slide.source, notes: slide.notes} as Slide;
+  return german({...value, id: slide.id, type: choice.type, eyebrow: slide.eyebrow, title: slide.title, source: slide.source, notes: slide.notes} as Slide);
 }
 
 /** `retype`: ids of slides that may change their type because a content fix did not help. */
@@ -182,7 +185,7 @@ export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Confi
       const {value, warnings} = await structured(chat, "fix", {system: prompt("fix") + examples, user: `## Spezifikation\n${JSON.stringify(slide)}\n\n## Befunde\n${JSON.stringify(found.map(({rule, element, message}) => ({rule, element, message})))}\n\nGib die korrigierte Spezifikation zurück.`},
         slideSchemas[slide.type] as z.ZodType<Slide>, config.steps.fix.retries, v => [...(dataNumbers(v).sort().join() === before ? [] : ["Zahlenwerte dürfen sich nicht ändern. Nur Texte anpassen."]), ...checkTexts(v).filter(e => !old.includes(e))]);
       // A fix that still changes numbers after all attempts is discarded: a wrong figure is worse than a long text.
-      const next = warnings.length ? slide : {...value, id: slide.id, type: slide.type, ...(keepTitle ? {title: slide.title} : {})} as Slide; // the title is the statement: only a finding about it may change it
+      const next = warnings.length ? slide : german({...value, id: slide.id, type: slide.type, ...(keepTitle ? {title: slide.title} : {})} as Slide); // the title is the statement: only a finding about it may change it
       if (JSON.stringify(next) !== JSON.stringify(slide)) changed.push(slide.id);
       slides.push(next);
     } catch { slides.push(slide); }

@@ -61,7 +61,7 @@ export async function body<T>(request: Request, schema: z.ZodType<T>, limit = 2 
 }
 
 const generateSchema = z.object({input: z.string().trim().min(1).max(500_000), theme: z.union([z.literal("all"), themeSchema]), title: z.string().trim().max(120).default("")});
-// The title names the run directory; without a title or when that name is taken, the timestamp does.
+// The title is for the user's own organisation only: it names the run directory and never reaches the model. Without a title or when that name is taken, the timestamp does.
 export function runName(title: string, taken: (name: string) => boolean = name => existsSync(path.join(outputDir, name))) {
   const stamp = new Date().toLocaleString("sv-SE").replace(" ", "_").replaceAll(":", "-");
   const slug = title.toLowerCase().replace(/[äöüß]/g, c => ({ä: "ae", ö: "oe", ü: "ue", ß: "ss"})[c]!).normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
@@ -76,9 +76,7 @@ export async function generate(request: Request, deps: {config?: Config; chat?: 
   if (busy) throw new HttpError("Es wird bereits eine Präsentation erstellt. Bitte warten oder abbrechen.", 429);
   busy = true;
   try {
-    const {input: raw, theme, title} = await body(request, generateSchema);
-    // The title goes to the model as the heading of the raw data: it sets the topic, the slide titles stay statements.
-    const input = title ? `# ${title}\n\n${raw}` : raw;
+    const {input, theme, title} = await body(request, generateSchema);
     const {loadConfig, ollamaChat, runPipeline, unloadModels} = engine(), config = deps.config ?? loadConfig();
     const run = runName(title), runDir = path.join(outputDir, run);
     const abort = new AbortController(), signal = AbortSignal.any([request.signal, abort.signal]);

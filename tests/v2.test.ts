@@ -109,8 +109,8 @@ test("generate: validates input, streams the run events and the new run, one gen
   const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line)), result = events.at(-1);
   assert.equal(result.type, "result", JSON.stringify(result)); assert.deepEqual(result.themes, ["corporate"]);
   created.push(path.join("output", result.run));
-  // The title names the run and reaches the model as the heading of the raw data.
-  assert.equal(result.run, `pruef-titel-${process.pid}-ki-groesse`); assert.ok(storylineInput.includes(`# ${title}\n\n`));
+  // The title only names the run; the model does not see it.
+  assert.equal(result.run, `pruef-titel-${process.pid}-ki-groesse`); assert.ok(!storylineInput.includes("Prüf-Titel"));
   assert.match(runName(""), /^\d{4}-\d\d-\d\d_/); assert.match(runName("Ärger", () => true), /^aerger-\d{4}-/); assert.match(runName("../..//"), /^\d{4}-/);
   assert.ok(events.some(e => e.type === "progress" && e.step === "storyline"));
   assert.ok(events.some(e => e.type === "progress" && e.step === "qa" && e.message.startsWith("[corporate]")));

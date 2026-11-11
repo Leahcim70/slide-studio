@@ -229,7 +229,7 @@ export default function Studio() {
     <dialog ref={dialog} className="create">
       <h2>Neue Präsentation</h2>
       <label htmlFor="v2-title">Titel</label>
-      <input id="v2-title" type="text" maxLength={120} value={title} onChange={e => setTitle(e.target.value)} disabled={generating} placeholder="Optional – benennt den Lauf und gibt dem Modell das Thema vor."/>
+      <input id="v2-title" type="text" maxLength={120} value={title} onChange={e => setTitle(e.target.value)} disabled={generating} placeholder="Optional – unter diesem Namen steht die Präsentation in der Liste."/>
       <label htmlFor="v2-input">Rohdaten</label>
       <textarea id="v2-input" value={input} onChange={e => setInput(e.target.value)} disabled={generating} placeholder="Zahlen, Notizen, Quellen – als Text oder Markdown einfügen."/>
       <div className="row">

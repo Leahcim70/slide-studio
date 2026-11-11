@@ -30,7 +30,7 @@ npm run render -- tests/fixtures/deck-example.json --theme editorial --out outpu
 npm run dev            # http://127.0.0.1:3000/v2
 ```
 
-In `/v2` legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und steht als Überschrift vor den Rohdaten, damit das Modell das Thema kennt; die Folientitel bleiben Aussagen.
+In `/v2` legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel dient nur der eigenen Ordnung: Er benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und damit den Eintrag in der Laufliste. An das Modell geht er nicht.
 
 Optionen von `generate`:
 

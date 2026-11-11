@@ -58,6 +58,8 @@ test("slide checks: unknown numbers, decimal points in text and topic titles are
   const bad = {...donut, title: "Anteile weltweit", data: [{...donut.data[0], value: 68}, ...donut.data.slice(1)], highlight: {value: "78 %", text: "Das sind 72.2 Prozent."}};
   const errors = checkSlide(bad, known).join("\n");
   assert.match(errors, /Zahl 68 steht nicht in den Rohdaten/); assert.match(errors, /Dezimalpunkt/); assert.match(errors, /ist ein Thema/);
+  const leak = checkSlide({...donut, title: "Die USA liefern das Achtfache worldwide", highlight: {value: "text", text: "Anteil der USA"}}, known).join("\n");
+  assert.match(leak, /Englisches Wort "worldwide"/); assert.match(leak, /keine Zahl/);
 });
 
 test("fix: only affected slides are sent to the model, and a fix that changes numbers is discarded", async () => {

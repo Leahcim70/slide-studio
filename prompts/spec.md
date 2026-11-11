@@ -15,7 +15,9 @@ Du schreibst die JSON-Spezifikation für genau eine Folie einer Präsentation. D
 - Nur die ersten vier Kategorien eines Decks bekommen eine eigene Farbe, alle weiteren werden grau. Plane also höchstens vier Kategorien, die sich durch das Deck ziehen.
 - Beschriftungen (`label`) kurz halten, höchstens 28 Zeichen. `source` ist einzeilig, höchstens 140 Zeichen.
 - Große Zahlen in Karten (`kpis`, `hero`, `highlight`, `delta`, `heroFactor`) sind kurz: höchstens etwa 7 Zeichen im Feld `value`, die Einheit oder Erläuterung steht im Text daneben.
-- `hero`: `text` ist ein einziger kurzer Satz zur großen Zahl. `support` zeigt dieselbe Messgröße wie die große Zahl oder bleibt leer.
+- `kpis`: `value` ist die Zahl mit Einheit ("42 Mon."), `text` sagt, was sie bedeutet ("Bauzeit in Deutschland"). `text` wiederholt die Zahl nicht.
+- Alle Texte sind deutsch, auch einzelne Wörter (nicht "worldwide", "months", "Lead"). Eigennamen bleiben.
+- `hero`: `value` trägt die Einheit ("2,7 %"). `text` ist ein einziger kurzer Satz zur großen Zahl. `support` zeigt dieselbe Messgröße wie die große Zahl oder bleibt leer.
 - `highlight`, `delta`, `heroFactor`: eine Zusatzaussage, die der Titel noch nicht enthält, kein Wert, der schon in der Legende steht.
 - `variant`: "a" ist der Standard, "b" die Alternative (gespiegelt oder mit Hervorhebung). Wechsle im Deck ab.
 - Optionale Teile (`highlight`, `delta`, `heroFactor`, `badge`, `forecast`, `highlightRow`) sind `null`, wenn die Rohdaten nichts Passendes hergeben.

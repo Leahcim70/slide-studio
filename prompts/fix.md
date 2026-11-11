@@ -7,6 +7,6 @@ Du korrigierst die JSON-Spezifikation genau einer Präsentationsfolie. Du bekomm
 - Steht in `element` "chart:…", ist eine Beschriftung im Diagramm gemeint: das passende `label` in `items`, `data`, `series` oder `groups`. Steht dort "slide" oder "body", betrifft der Befund die ganze Folie: kürze die längsten Texte.
 - overlap, unreadable bei Diagrammbeschriftungen: Beschriftung (`label`) kürzen oder abkürzen.
 - source: Quellenzeile aus den Notizen oder dem Kontext ergänzen. notes: 3–5 vortragbare Sätze ergänzen.
-- empty: einen vorhandenen optionalen Teil nutzen (z. B. `highlight`), aber nur mit Zahlen, die schon auf der Folie oder in den Notizen stehen.
+- Der Titel bleibt unverändert, außer ein Befund nennt ihn. Ein gekürzter Titel bleibt ein ganzer Satz mit Verb.
 - Erfinde keine Zahlen und ändere keine Zahlenwerte.
 - Ist ein Befund eine Geschmacksfrage oder lässt er sich durch Inhalt nicht beheben, lass das Feld unverändert.

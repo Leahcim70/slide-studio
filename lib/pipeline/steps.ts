@@ -73,7 +73,20 @@ export function checkSlide(slide: Slide, known: Set<number>): string[] {
     }
   });
   if (invented.size) errors.push(`Zahl ${[...invented].join(", ")} im Text steht nicht in den Rohdaten. Nichts ausrechnen oder ableiten; nur Werte verwenden, die wörtlich in den Rohdaten stehen.`);
-  walk(slide, (k, v) => { if (typeof v === "string" && k !== "id" && /\d\.\d{1,2}(?![\d.])/.test(v)) errors.push(`Dezimalpunkt im Text "${v.slice(0, 60)}": in Texten deutsches Zahlenformat verwenden (72,2 statt 72.2).`); });
+  return [...errors, ...checkTexts(slide)];
+}
+
+// ponytail: naive word list for the English that the local models leak into German slides; extend when new ones show up.
+const english = /\b(worldwide|months?|years?|lead|stats|and|with|of)\b/i;
+/** Text checks that need no raw data, so FIX can run them too. */
+export function checkTexts(slide: Slide): string[] {
+  const errors: string[] = [];
+  walk(slide, (k, v) => {
+    if (typeof v !== "string" || ["id", "type", "variant", "icon", "illustration", "source"].includes(k)) return;
+    if (/\d\.\d{1,2}(?![\d.])/.test(v)) errors.push(`Dezimalpunkt im Text "${v.slice(0, 60)}": in Texten deutsches Zahlenformat verwenden (72,2 statt 72.2).`);
+    if (k === "value" && !/\d/.test(v)) errors.push(`"${v}" im Feld value ist keine Zahl. Dort steht die große Zahl der Karte, z. B. "14,7" oder "8×".`);
+    if (k !== "notes" && slide.type !== "sources" && english.test(v)) errors.push(`Englisches Wort "${english.exec(v)![0]}" in "${v.slice(0, 60)}": alle Texte auf Deutsch.`);
+  });
   if (slide.type !== "title" && slide.title.split(/\s+/).length < 4) errors.push(`Der Titel "${slide.title}" ist ein Thema, keine Aussage. Als ganzen Satz formulieren.`);
   return errors;
 }
@@ -128,7 +141,8 @@ export async function visionQa(shots: {slide: Slide; png: Buffer}[], chat: Chat,
 // --- 6 FIX: corrected spec for the affected slides only ------------------------------------------------------
 // Not fixable by editing one slide's text: image warnings, type order, findings from the spec step itself, and
 // charts the vision model calls misleading (the chart is drawn by code from the numbers, and FIX must not change numbers).
-export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan", "misleading_chart"].includes(i.rule);
+// "empty" from the vision model was free space every time in real runs, and FIX made slides worse trying to fill it.
+export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan", "misleading_chart", "empty"].includes(i.rule);
 
 export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Config, progress: Progress = () => {}): Promise<{deck: Deck; changed: string[]}> {
   const examples = (json<{slide: Slide; issues: Issue[]; fixed: Slide}[]>("examples/fix.json") ?? []).map((e, i) => `\n\n## Beispiel ${i + 1}\n### Spezifikation\n${JSON.stringify(e.slide)}\n\n### Befunde\n${JSON.stringify(e.issues)}\n\n### Antwort\n${JSON.stringify(e.fixed)}`).join("");
@@ -137,12 +151,12 @@ export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Confi
     const found = issues.filter(i => i.slideId === slide.id && fixable(i));
     if (!found.length) { slides.push(slide); continue; }
     progress(`Korrektur ${slide.id} (${found.map(i => i.rule).join(", ")})`);
-    const before = dataNumbers(slide).sort().join();
+    const before = dataNumbers(slide).sort().join(), old = checkTexts(slide), keepTitle = !found.some(i => /title|titel|slide|body/i.test(i.element));
     try {
       const {value, warnings} = await structured(chat, "fix", {system: prompt("fix") + examples, user: `## Spezifikation\n${JSON.stringify(slide)}\n\n## Befunde\n${JSON.stringify(found.map(({rule, element, message}) => ({rule, element, message})))}\n\nGib die korrigierte Spezifikation zurück.`},
-        slideSchemas[slide.type] as z.ZodType<Slide>, config.steps.fix.retries, v => dataNumbers(v).sort().join() === before ? [] : ["Zahlenwerte dürfen sich nicht ändern. Nur Texte anpassen."]);
+        slideSchemas[slide.type] as z.ZodType<Slide>, config.steps.fix.retries, v => [...(dataNumbers(v).sort().join() === before ? [] : ["Zahlenwerte dürfen sich nicht ändern. Nur Texte anpassen."]), ...checkTexts(v).filter(e => !old.includes(e))]);
       // A fix that still changes numbers after all attempts is discarded: a wrong figure is worse than a long text.
-      const next = warnings.length ? slide : {...value, id: slide.id, type: slide.type} as Slide;
+      const next = warnings.length ? slide : {...value, id: slide.id, type: slide.type, ...(keepTitle ? {title: slide.title} : {})} as Slide; // the title is the statement: only a finding about it may change it
       if (JSON.stringify(next) !== JSON.stringify(slide)) changed.push(slide.id);
       slides.push(next);
     } catch { slides.push(slide); }

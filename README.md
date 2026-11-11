@@ -30,7 +30,7 @@ npm run render -- tests/fixtures/deck-example.json --theme editorial --out outpu
 npm run dev            # http://127.0.0.1:3000/v2
 ```
 
-In `/v2` legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel dient nur der eigenen Ordnung: Er benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und damit den Eintrag in der Laufliste. An das Modell geht er nicht. Unter „Anweisungen" stehen allgemeine Vorgaben für die ganze Präsentation (Zielgruppe, Schwerpunkt, Ton); sie gehen an die Schritte STORYLINE, ART DIRECTOR und SPEC. Zahlen kommen weiter nur aus den Rohdaten.
+In `/v2` legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel dient nur der eigenen Ordnung: Er benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und damit den Eintrag in der Laufliste. An das Modell geht er nicht. Unter „Anweisungen" stehen allgemeine Vorgaben für die ganze Präsentation (Zielgruppe, Schwerpunkt, Ton); sie gehen an die Schritte STORYLINE, ART DIRECTOR und SPEC. Zahlen kommen weiter nur aus den Rohdaten. Eine Folienzahl („4-5 Slides“, „6 bis 8 Folien“, „höchstens 8 Folien“) liest der Code aus den Anweisungen, ersatzweise aus den Rohdaten, und prüft den Plan dagegen; sie zählt Titel, Fazit und Quellen mit (4 bis 16 Folien). Ohne Angabe bleibt es bei 10–14.
 
 Optionen von `generate`:
 

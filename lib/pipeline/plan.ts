@@ -15,17 +15,31 @@ const row = z.object({
 });
 export const planSchema = z.object({
   keyMessages: z.array(z.string().trim().min(10).max(200)).min(3).max(5).describe("3–5 Kernbotschaften"),
-  slides: z.array(row).min(6).max(16),
+  slides: z.array(row).min(4).max(16),
 });
+
+/** The slide count the user asked for ("4-5 Slides", "6 bis 8 Folien", "höchstens 8 Folien", "5 Folien"). The first text that names one wins. */
+// ponytail: regex over free text; number words ("fünf Folien") are missed, and a raw-data sentence like "Bericht mit 12 Folien" is taken for a wish. Add a number field in the dialog if that bites.
+export function slideCount(...texts: string[]): [number, number] | undefined {
+  const clamp = (n: number) => Math.min(16, Math.max(4, n));
+  for (const text of texts) {
+    const m = /(?:(\d+)\s*(?:-|–|bis)\s*|(höchstens|maximal|max\.?|bis zu)\s*|(mindestens|min\.?|ab)\s*)?(\d+)\s*(?:Folien|Slides)\b/i.exec(text);
+    if (m) return [m[2] ? 4 : clamp(+(m[1] ?? m[4])), m[3] ? 16 : clamp(+m[4])];
+  }
+}
 export const reviewSchema = planSchema.extend({
   changes: z.array(z.object({nr: z.number().int().min(1), reason: z.string().trim().min(5).max(300)})).max(20).describe("Begründung je geänderter Folie"),
 });
 export type Plan = z.infer<typeof planSchema>;
 export type Review = z.infer<typeof reviewSchema>;
 
+export const countText = ([lo, hi]: [number, number]) => lo === hi ? `genau ${lo}` : `${lo} bis ${hi}`;
+
 /** Fixed criteria every plan must meet. The messages go back to the model, so they say what to change. */
-export function checkPlan(plan: Plan): string[] {
+export function checkPlan(plan: Plan, count?: [number, number]): string[] {
   const errors: string[] = [], s = plan.slides, types = s.map(r => r.type);
+  if (count && (s.length < count[0] || s.length > count[1]))
+    errors.push(`Der Plan hat ${s.length} Folien, verlangt sind ${countText(count)} einschließlich Titel, Fazit und Quellen. ${s.length > count[1] ? "Die schwächsten Aussagen streichen oder zusammenfassen" : "Weitere Aussagen aus den Rohdaten ergänzen"}.`);
   if (types[0] !== "title") errors.push('Die erste Folie muss den Typ "title" haben.');
   if (types.at(-1) !== "sources") errors.push('Die letzte Folie muss den Typ "sources" haben (Methodik und Quellen).');
   if (types.at(-2) !== "conclusion") errors.push('Die vorletzte Folie muss den Typ "conclusion" haben (Fazit).');

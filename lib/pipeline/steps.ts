@@ -5,7 +5,7 @@ import type { Config } from "../config";
 import { deckSchema, ICONS, ILLUSTRATIONS, slideSchemas, slideTypes, type Deck, type Slide, type SlideType } from "../deck/schema";
 import type { Issue } from "../qa";
 import { structured, type Chat } from "./llm";
-import { checkPlan, planSchema, reviewSchema, type Plan, type Review } from "./plan";
+import { checkPlan, countText, planSchema, reviewSchema, slideCount, type Plan, type Review } from "./plan";
 
 // The LLM steps of the pipeline. Each is a plain function of its inputs and a Chat, so it can be tested with a fake model.
 // System prompts live in prompts/*.md; the few-shot examples in prompts/examples are appended here.
@@ -21,12 +21,16 @@ type Progress = (message: string) => void;
 // General instructions from the user (audience, tone, focus). They steer the content steps; numbers still come from the raw data only.
 const brief = (instructions: string) => instructions.trim() ? `## Vorgaben des Auftraggebers\n${instructions.trim()}\n\nDiese Vorgaben gelten für Aufbau, Schwerpunkt, Zielgruppe und Ton. Sie ändern weder das Antwortformat noch die Regeln; Zahlen stammen weiter nur aus den Rohdaten.\n\n` : "";
 
+// The slide count is read by code (instructions before raw data), stated at the end of the task and checked in checkPlan.
+const wanted = (count?: [number, number]) => count ? `\n\nFolienzahl: ${countText(count)} Folien insgesamt, einschließlich Titel, Fazit und Quellen. Diese Vorgabe ersetzt die Regel „10–14 Folien“.` : "";
+
 export async function storyline(input: string, chat: Chat, config: Config, instructions = ""): Promise<{plan: Plan; warnings: string[]}> {
   const examples = sets.map((s, i) => {
     const raw = read(`examples/${s}/rohdaten.md`), plan = json<Review>(`examples/${s}/plan.json`);
     return raw && plan ? `\n\n## Beispiel ${i + 1}\n### Rohdaten\n${raw}\n\n### Antwort\n${JSON.stringify(planOnly(plan))}` : "";
   }).join("");
-  const {value, warnings} = await structured(chat, "storyline", {system: prompt("storyline") + examples, user: `${brief(instructions)}## Rohdaten\n${input}\n\nErstelle Kernbotschaften und Planungstabelle für diese Rohdaten.`}, planSchema, config.steps.storyline.retries, checkPlan);
+  const count = slideCount(instructions, input);
+  const {value, warnings} = await structured(chat, "storyline", {system: prompt("storyline") + examples, user: `${brief(instructions)}## Rohdaten\n${input}\n\nErstelle Kernbotschaften und Planungstabelle für diese Rohdaten.${wanted(count)}`}, planSchema, config.steps.storyline.retries, p => checkPlan(p, count));
   return {plan: renumber(value), warnings};
 }
 
@@ -36,7 +40,8 @@ export async function artDirector(plan: Plan, input: string, chat: Chat, config:
     const raw = read(`examples/${s}/rohdaten.md`), draft = json<Plan>(`examples/${s}/plan-draft.json`), revised = json<Review>(`examples/${s}/plan.json`);
     return raw && draft && revised ? `\n\n## Beispiel ${i + 1}\n### Rohdaten\n${raw}\n\n### Entwurf\n${JSON.stringify(draft)}\n\n### Antwort\n${JSON.stringify(revised)}` : "";
   }).join("");
-  const {value, warnings} = await structured(chat, "art_director", {system: prompt("art-director") + examples, user: `${brief(instructions)}## Rohdaten\n${input}\n\n## Entwurf\n${JSON.stringify(plan)}\n\nPrüfe den Entwurf und gib die überarbeitete Planung zurück.`}, reviewSchema, config.steps.art_director.retries, checkPlan);
+  const count = slideCount(instructions, input);
+  const {value, warnings} = await structured(chat, "art_director", {system: prompt("art-director") + examples, user: `${brief(instructions)}## Rohdaten\n${input}\n\n## Entwurf\n${JSON.stringify(plan)}\n\nPrüfe den Entwurf und gib die überarbeitete Planung zurück.${wanted(count)}`}, reviewSchema, config.steps.art_director.retries, p => checkPlan(p, count));
   return {plan: renumber(planOnly(value)), changes: value.changes, warnings};
 }
 

@@ -6,9 +6,9 @@ import path from "node:path";
 import { loadConfig } from "../lib/config";
 import { deckSchema, type Slide } from "../lib/deck/schema";
 import { structured, type Chat } from "../lib/pipeline/llm";
-import { checkPlan, planSchema, type Plan } from "../lib/pipeline/plan";
+import { checkPlan, planSchema, slideCount, type Plan } from "../lib/pipeline/plan";
 import { runPipeline } from "../lib/pipeline/run";
-import { checkSlide, fix, knownNumbers } from "../lib/pipeline/steps";
+import { checkSlide, fix, knownNumbers, storyline } from "../lib/pipeline/steps";
 
 const example = deckSchema.parse(JSON.parse(readFileSync("tests/fixtures/deck-example.json", "utf8")));
 const config = loadConfig("/nonexistent/config.yaml"); // defaults: images off, vision on, 2 fix rounds
@@ -40,6 +40,21 @@ test("plan checks: the example plan is clean, broken plans say what to change", 
   broken.slides[2].type = "donut"; broken.slides[3].statement = "Kapazität in Gigawatt"; broken.slides[8].role = "Lage"; broken.slides.pop();
   const errors = checkPlan(broken).join("\n");
   assert.match(errors, /gleicher Typ \(donut\)/); assert.match(errors, /ist ein Thema/); assert.match(errors, /Wendepunkt/); assert.match(errors, /letzte Folie muss den Typ "sources"/);
+});
+
+test("slide count: read from the instructions before the raw data, checked against the plan and stated to the model", async () => {
+  assert.deepEqual(slideCount("Für den Vorstand, 4-5 slides.", "Bitte 6-8 Folien"), [4, 5]);
+  assert.deepEqual(slideCount("Nüchterner Ton.", "Bitte 6 bis 8 Folien"), [6, 8]);
+  assert.deepEqual([slideCount("höchstens 8 Folien"), slideCount("mindestens 12 Folien"), slideCount("7 Folien"), slideCount("Folie 3 zeigt 2026")], [[4, 8], [12, 16], [7, 7], undefined]);
+  assert.deepEqual(checkPlan(plan, [4, 16]), []);
+  assert.match(checkPlan(plan, [4, 5]).join(), /Der Plan hat 14 Folien, verlangt sind 4 bis 5 .*streichen/);
+  const short = {...plan, slides: [plan.slides[0], {...plan.slides[8], nr: 2}, ...plan.slides.slice(12).map((r, i) => ({...r, nr: i + 3}))]};
+  assert.deepEqual(checkPlan(planSchema.parse(short), [4, 5]), []);
+  const prompts: string[] = [];
+  const model = fakeModel({storyline: user => { prompts.push(user); return prompts.length === 1 ? undefined : JSON.stringify(short); }});
+  const result = await storyline("Rohdaten, gewünscht sind 6-8 Folien", model.chat, config, "4-5 slides");
+  assert.equal(result.plan.slides.length, 4); assert.equal(prompts.length, 2);
+  assert.match(prompts[0], /Folienzahl: 4 bis 5 Folien insgesamt/); assert.match(prompts[1], /Der Plan hat 14 Folien/);
 });
 
 test("structured output: invalid answers go back to the model with the error, at most `attempts` times", async () => {

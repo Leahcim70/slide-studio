@@ -1,0 +1,112 @@
+[
+  {
+    "row": {
+      "nr": 5,
+      "role": "Wendepunkt",
+      "statement": "Nur 6 % sagen, die neue Software erleichtere ihre Arbeit sehr stark",
+      "type": "stack",
+      "data": "Frage: Wie stark erleichtert die neue Software Ihre Arbeit? Sehr stark 6 %, eher stark 14 %, eher wenig 41 %, gar nicht 33 %, keine Angabe 6 %. Mitarbeiterbefragung 2025, n = 412.",
+      "source": "Einschätzung der Beschäftigten · Mitarbeiterbefragung 2025 (n = 412)"
+    },
+    "slide": {
+      "id": "s05",
+      "variant": "a",
+      "eyebrow": "04 · Nutzen",
+      "title": "Nur 6 % sagen, die neue Software erleichtere ihre Arbeit sehr stark",
+      "source": "Einschätzung der Beschäftigten · Mitarbeiterbefragung 2025 (n = 412)",
+      "notes": "Wir haben gefragt, wie stark die neue Software die Arbeit erleichtert. Nur 6 % antworten mit sehr stark, weitere 14 % mit eher stark. Dem stehen 41 % gegenüber, die eher wenig Erleichterung sehen, und 33 %, die gar keine sehen. Die Software ist eingeführt, aber sie hilft den meisten noch nicht.",
+      "type": "stack",
+      "unit": "%",
+      "data": [
+        {
+          "label": "Sehr stark",
+          "value": 6,
+          "category": "Sehr stark"
+        },
+        {
+          "label": "Eher stark",
+          "value": 14,
+          "category": "Eher stark"
+        },
+        {
+          "label": "Eher wenig",
+          "value": 41,
+          "category": "Eher wenig"
+        },
+        {
+          "label": "Gar nicht",
+          "value": 33,
+          "category": "Gar nicht"
+        },
+        {
+          "label": "Keine Angabe",
+          "value": 6,
+          "category": "Keine Angabe"
+        }
+      ],
+      "highlight": {
+        "value": "33 %",
+        "text": "sehen gar keine Erleichterung."
+      }
+    }
+  },
+  {
+    "row": {
+      "nr": 6,
+      "role": "Ursachen",
+      "statement": "Kleinen Betrieben fehlen Fachkräfte, große bremst die Bürokratie",
+      "type": "groups",
+      "data": "Größte Hemmnisse nach Betriebsgröße, Unternehmensbefragung 2025. Kleine Betriebe: Fachkräftemangel 62 %, Bürokratie 48 %, Finanzierung 35 %. Große Betriebe: Bürokratie 71 %, Fachkräftemangel 44 %, Finanzierung 12 %.",
+      "source": "Anteil der Betriebe, die das Hemmnis nennen · Unternehmensbefragung 2025"
+    },
+    "slide": {
+      "id": "s06",
+      "variant": "a",
+      "eyebrow": "05 · Hemmnisse",
+      "title": "Kleinen Betrieben fehlen Fachkräfte, große bremst die Bürokratie",
+      "source": "Anteil der Betriebe, die das Hemmnis nennen · Unternehmensbefragung 2025",
+      "notes": "Die Hemmnisse unterscheiden sich nach Betriebsgröße. Kleine Betriebe nennen zu 62 % den Fachkräftemangel, erst danach mit 48 % die Bürokratie. Bei den großen ist es umgekehrt: 71 % nennen die Bürokratie, 44 % den Fachkräftemangel. Finanzierung ist für die Kleinen mit 35 % ein Thema, für die Großen mit 12 % kaum.",
+      "type": "groups",
+      "unit": "%",
+      "verdict": "Kleine brauchen Leute, Große weniger Auflagen.",
+      "groups": [
+        {
+          "title": "Kleine Betriebe",
+          "category": "Kleine Betriebe",
+          "items": [
+            {
+              "label": "Fachkräftemangel",
+              "value": 62
+            },
+            {
+              "label": "Bürokratie",
+              "value": 48
+            },
+            {
+              "label": "Finanzierung",
+              "value": 35
+            }
+          ]
+        },
+        {
+          "title": "Große Betriebe",
+          "category": "Große Betriebe",
+          "items": [
+            {
+              "label": "Bürokratie",
+              "value": 71
+            },
+            {
+              "label": "Fachkräftemangel",
+              "value": 44
+            },
+            {
+              "label": "Finanzierung",
+              "value": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

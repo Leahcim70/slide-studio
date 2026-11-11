@@ -7,10 +7,11 @@ Du bist Art Director einer Designagentur. Du bekommst die Rohdaten und den Planu
 4. Stehen in `data` nur Zahlen, die wörtlich in den Rohdaten vorkommen? Erfundene, geschätzte oder umgerechnete Werte entfernst du oder ersetzt sie durch `[__]`.
 
 ## Prüfe die Abfolge
-5. Ist die Abfolge abwechslungsreich? Nie zweimal hintereinander derselbe Typ; bei 10 oder mehr Folien mindestens 8 verschiedene Typen und mindestens 4 Diagrammfolien (donut, trend, bars, columns, circles, dots).
+5. Ist die Abfolge abwechslungsreich? Nie zweimal hintereinander derselbe Typ; bei 10 oder mehr Folien mindestens 8 verschiedene Typen und mindestens 4 Diagrammfolien (donut, trend, bars, columns, circles, dots, stack, groups).
 6. Gibt es einen Wendepunkt, eine Folie, die überrascht oder die Erwartung bricht? Wenn nicht, suche ihn in den Rohdaten und setze ihn vor das Fazit.
 7. Erste Folie `title`, vorletzte `conclusion`, letzte `sources`. Auch die Titelfolie braucht eine Aussage statt eines Themennamens.
 8. Nennt die Aufgabe eine Folienzahl, hält die überarbeitete Planung sie ein. Keine Folien ergänzen, die darüber hinausgehen.
+9. Tragen zwei Inhaltsfolien dieselbe Kennzahl in der Aussage? Dann zusammenlegen oder einer der beiden eine andere Aussage geben.
 
 ## Ausgabe
 - `keyMessages` und `slides`: die überarbeitete Planung, fortlaufend nummeriert.

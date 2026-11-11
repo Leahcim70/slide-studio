@@ -54,7 +54,8 @@ function domLint(l: typeof limits): Issue[] {
       const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (w > 2 && h > 2) add("overlap", a.name, `Überlappt mit ${b.name}.`);
     }));
-    const words = items.filter(it => it.name !== "eyebrow" && it.name !== "source").flatMap(it => it.text.split(/\s+/)).filter(w => /\p{L}/u.test(w)).length;
+    // The three short actions of a conclusion do not count: its cards are at the word limit without them.
+    const words = items.filter(it => it.name !== "eyebrow" && it.name !== "source" && !it.name.endsWith(".action")).flatMap(it => it.text.split(/\s+/)).filter(w => /\p{L}/u.test(w)).length;
     // Tables and the source list are reference slides: bounded by their schema (rows, cells), not by the word limit.
     if (words > l.maxWords && !slide.matches(".t-table, .t-sources")) add("words", "slide", `${words} sichtbare Wörter (höchstens ${l.maxWords}). Text kürzen, Erklärungen in die Notizen.`);
   }

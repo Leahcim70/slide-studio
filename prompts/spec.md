@@ -18,6 +18,8 @@ Du schreibst die JSON-Spezifikation für genau eine Folie einer Präsentation. D
 - `kpis`: `value` ist die Zahl mit Einheit ("42 Mon."), `text` sagt, was sie bedeutet ("Bauzeit in Deutschland"). `text` wiederholt die Zahl nicht.
 - Alle Texte sind deutsch, auch einzelne Wörter (nicht "worldwide", "months", "Lead"). Eigennamen bleiben.
 - `hero`: `value` trägt die Einheit ("2,7 %"). `text` ist ein einziger kurzer Satz zur großen Zahl. `support` zeigt dieselbe Messgröße wie die große Zahl oder bleibt leer.
+- `conclusion`: jede Karte hat `title` (Aussage), `proof` (Beleg mit Zahl) und `action` (was daraus folgt, als kurze Handlung ohne Zahl, z. B. "Standorte nach Auslastung wählen"). `action` ergibt sich aus den Belegen der Präsentation, nichts Neues erfinden.
+- `stack`: die Stufen in der Reihenfolge der Skala, nicht nach Größe sortiert. `groups`: jede Gruppe mit eigenem `category`; alle Werte haben dieselbe Einheit.
 - `highlight`, `delta`, `heroFactor`: eine Zusatzaussage, die der Titel noch nicht enthält, kein Wert, der schon in der Legende steht.
 - `variant`: "a" ist der Standard, "b" die Alternative (gespiegelt oder mit Hervorhebung). Wechsle im Deck ab.
 - Optionale Teile (`highlight`, `delta`, `heroFactor`, `badge`, `forecast`, `highlightRow`) sind `null`, wenn die Rohdaten nichts Passendes hergeben.

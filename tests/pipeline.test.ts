@@ -39,6 +39,9 @@ test("plan checks: the example plan is clean, broken plans say what to change", 
   const broken = structuredClone(plan);
   broken.slides[2].type = "donut"; broken.slides[3].statement = "Kapazität in Gigawatt"; broken.slides[8].role = "Lage"; broken.slides.pop();
   const errors = checkPlan(broken).join("\n");
+  const twice = structuredClone(plan);
+  twice.slides[2].statement = "57 % der Unternehmen setzen KI ein"; twice.slides[4].statement = "In zwei Jahren stieg die Nutzung von 20 auf 57 %"; twice.slides[12].statement = "57 % nutzen KI, die Aufgabe bleibt";
+  assert.deepEqual(checkPlan(twice).filter(e => /dieselbe Kennzahl/.test(e)), ["Folie 3 und Folie 5 tragen dieselbe Kennzahl (57) in der Aussage. Zu einer Folie zusammenlegen oder einer der beiden eine andere Aussage geben."]);
   assert.match(errors, /gleicher Typ \(donut\)/); assert.match(errors, /ist ein Thema/); assert.match(errors, /Wendepunkt/); assert.match(errors, /letzte Folie muss den Typ "sources"/);
 });
 
@@ -84,6 +87,9 @@ test("slide checks from the survey deck: computed figures in notes, shares above
   assert.match(checkSlide({...donut, notes: "Das ist eine Zunahme von fast 185 Prozent."}, known).join(), /Zahl 185 im Text oder in den Notizen/);
   assert.match(checkSlide({...donut, unit: "%", data: [...donut.data, donut.data[0]]}, known).join(), /mehr als 100 %/);
   assert.match(checkSlide({...hero, text: hero.title.toLowerCase()}, known).join(), /wiederholt den Titel/);
+  const conclusion = by("conclusion");
+  assert.deepEqual(checkSlide(conclusion, known), []);
+  assert.match(checkSlide({...conclusion, cards: conclusion.cards.map(c => ({...c, action: ""}))}, known).join(), /braucht `action`/);
   assert.match(checkSlide({...compare, right: {...compare.right, points: compare.right.points.slice(0, 1)}}, known).join(), /2–3 Punkte/);
 });
 

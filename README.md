@@ -75,6 +75,8 @@ Die Spezifikation hat kein Theme: die Schritte 1–3 laufen einmal, Rendern, QA 
 - `qa`: `vision` (Sichtprüfung an/aus), `fix_rounds`, `max_words`.
 - `images`: generierte Bilder für Titelfolien, standardmäßig aus (siehe unten).
 
+Die 16 Folientypen stehen mit ihrem Datentyp in `prompts/slide-types.md`. Für Umfragedaten gibt es `stack` (100-%-Balken für eine Antwortskala) und `groups` (dieselbe Messgröße für 2–3 Gruppen auf gemeinsamer Skala); ihr Beispiel für den SPEC-Prompt liegt in `prompts/examples/slides.json`. Der Plan wird zusätzlich darauf geprüft, dass keine zwei Inhaltsfolien dieselbe Kennzahl in der Aussage tragen. Jede Fazit-Karte hat neben Aussage und Beleg eine Konsequenz (`action`).
+
 Die Pipeline bündelt Aufrufe je Modell: erst alle Sichtprüfungen einer Runde, dann alle Korrekturen. Nach einer Korrektur werden nur die geänderten Folien erneut angesehen.
 
 ## Qualitätsprüfung

@@ -3,7 +3,9 @@ import { slideTypes, type SlideType } from "../deck/schema";
 
 // The planning table produced by STORYLINE and revised by ART DIRECTOR: one row per slide.
 export const roles = ["Einstieg", "Lage", "Ursachen", "Wendepunkt", "Fazit", "Anhang"] as const;
-export const chartTypes: SlideType[] = ["donut", "trend", "bars", "columns", "circles", "dots"];
+export const chartTypes: SlideType[] = ["donut", "trend", "bars", "columns", "circles", "dots", "stack", "groups"];
+// The figures of a statement, without years.
+const figures = (s: string) => new Set((s.match(/\d+(?:[.,]\d+)?/g) ?? []).filter(n => !/^(19|20)\d\d$/.test(n)));
 
 const row = z.object({
   nr: z.number().int().min(1),
@@ -48,6 +50,13 @@ export function checkPlan(plan: Plan, count?: [number, number]): string[] {
     if (i && r.type === s[i - 1].type) errors.push(`Folie ${r.nr}: gleicher Typ (${r.type}) wie die Folie davor. Anderen Typ wählen oder Reihenfolge ändern.`);
     if (r.statement.split(/\s+/).length < 4) errors.push(`Folie ${r.nr}: "${r.statement}" ist ein Thema, keine Aussage. Als ganzen Satz formulieren.`);
   });
+  // One figure, one slide: a hero with 57 % followed by a trend ending at 57 % tells the same thing twice.
+  // ponytail: compares the figures only; two different measures with the same numbers are flagged too. Title and conclusion may repeat.
+  const content = s.filter(r => !["title", "conclusion", "sources"].includes(r.type)).map(r => ({nr: r.nr, f: figures(r.statement)})).filter(x => x.f.size);
+  content.forEach((a, i) => content.slice(0, i).forEach(b => {
+    const [small, large] = a.f.size <= b.f.size ? [a.f, b.f] : [b.f, a.f];
+    if ([...small].every(n => large.has(n))) errors.push(`Folie ${b.nr} und Folie ${a.nr} tragen dieselbe Kennzahl (${[...small].join(", ")}) in der Aussage. Zu einer Folie zusammenlegen oder einer der beiden eine andere Aussage geben.`);
+  }));
   if (!s.some(r => r.role === "Wendepunkt")) errors.push('Es fehlt ein Wendepunkt: mindestens eine Folie braucht die Rolle "Wendepunkt".');
   if (s.length >= 10) {
     const distinct = new Set(types).size, charts = types.filter(t => chartTypes.includes(t)).length;

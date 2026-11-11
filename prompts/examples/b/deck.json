@@ -1,111 +1,309 @@
 {
   "slides": [
     {
-      "id": "s01", "type": "title", "variant": "a",
+      "id": "s01",
+      "type": "title",
+      "variant": "a",
       "eyebrow": "Kundenservice 2025",
       "title": "Der Chat spart weniger, als er verspricht",
       "subtitle": "Stadtwerke Lindental: Jahreszahlen 2025 und eine Empfehlung für 2026",
-      "pills": ["Kanäle", "Kosten", "Lösungsquote"],
+      "pills": [
+        "Kanäle",
+        "Kosten",
+        "Lösungsquote"
+      ],
       "illustration": "flow",
       "source": "Stand: Januar 2026 · Quellen im Anhang",
       "notes": "Wir blicken auf das Servicejahr 2025 der Stadtwerke Lindental. Es geht um drei Fragen: Über welche Kanäle kommen die Anfragen, was kosten sie und wie oft werden sie gelöst? Daraus leiten wir ab, welches der beiden Vorhaben für 2026 Vorrang haben sollte."
     },
     {
-      "id": "s02", "type": "kpis", "variant": "a",
+      "id": "s02",
+      "type": "kpis",
+      "variant": "a",
       "eyebrow": "01 · Überblick",
       "title": "1,24 Mio. Anfragen: Der Service wächst, die Wartezeit verfehlt das Ziel",
       "cards": [
-        {"icon": "users", "value": "1,24", "text": "Mio. Anfragen, 5 % mehr als 2024"},
-        {"icon": "check", "value": "78 %", "text": "beim ersten Kontakt gelöst"},
-        {"icon": "clock", "value": "4:35", "text": "Minuten Wartezeit am Telefon, Ziel: unter 3"},
-        {"icon": "award", "value": "4,1", "text": "von 5 Punkten Zufriedenheit"}
+        {
+          "icon": "users",
+          "value": "1,24",
+          "text": "Mio. Anfragen, 5 % mehr als 2024"
+        },
+        {
+          "icon": "check",
+          "value": "78 %",
+          "text": "beim ersten Kontakt gelöst"
+        },
+        {
+          "icon": "clock",
+          "value": "4:35",
+          "text": "Minuten Wartezeit am Telefon, Ziel: unter 3"
+        },
+        {
+          "icon": "award",
+          "value": "4,1",
+          "text": "von 5 Punkten Zufriedenheit"
+        }
       ],
       "source": "Kennzahlen 2025 · Quellen: Stadtwerke Lindental, Service-Jahresbericht 2025; Kundenbefragung 2025",
       "notes": "2025 gingen 1,24 Millionen Anfragen ein, 5 Prozent mehr als im Vorjahr. 78 Prozent wurden beim ersten Kontakt gelöst, und die Kunden vergeben 4,1 von 5 Punkten. Die Schwachstelle ist die Wartezeit am Telefon: 4 Minuten 35 statt der angestrebten unter 3 Minuten."
     },
     {
-      "id": "s03", "type": "donut", "variant": "b",
+      "id": "s03",
+      "type": "donut",
+      "variant": "b",
       "eyebrow": "02 · Kanäle",
       "title": "Fast jede zweite Anfrage kommt noch per Telefon",
       "unit": "%",
       "data": [
-        {"label": "Telefon", "value": 46, "category": "Telefon"},
-        {"label": "E-Mail", "value": 22, "category": "E-Mail"},
-        {"label": "Chat", "value": 19, "category": "Chat"},
-        {"label": "Self-Service", "value": 13, "category": "Self-Service"}
+        {
+          "label": "Telefon",
+          "value": 46,
+          "category": "Telefon"
+        },
+        {
+          "label": "E-Mail",
+          "value": 22,
+          "category": "E-Mail"
+        },
+        {
+          "label": "Chat",
+          "value": 19,
+          "category": "Chat"
+        },
+        {
+          "label": "Self-Service",
+          "value": 13,
+          "category": "Self-Service"
+        }
       ],
-      "center": {"value": "46 %", "label": "per Telefon"},
-      "highlight": {"value": "19 %", "text": "kommen bereits über den Chat."},
+      "center": {
+        "value": "46 %",
+        "label": "per Telefon"
+      },
+      "highlight": {
+        "value": "19 %",
+        "text": "kommen bereits über den Chat."
+      },
       "source": "Anteil an allen Anfragen 2025 · Quelle: Stadtwerke Lindental, Service-Jahresbericht 2025",
       "notes": "Das Telefon ist mit 46 Prozent weiterhin der wichtigste Kanal. Es folgen E-Mail mit 22 und der Chat mit 19 Prozent. 13 Prozent der Anliegen erledigen die Kunden selbst im Self-Service-Portal."
     },
     {
-      "id": "s04", "type": "trend", "variant": "a",
+      "id": "s04",
+      "type": "trend",
+      "variant": "a",
       "eyebrow": "03 · Entwicklung",
       "title": "Seit 2021 hat das Telefon 22 Prozentpunkte verloren",
       "unit": "%",
       "series": [
-        {"label": "Telefon", "category": "Telefon", "points": [{"x": "2021", "y": 68}, {"x": "2022", "y": 63}, {"x": "2023", "y": 57}, {"x": "2024", "y": 51}, {"x": "2025", "y": 46}]},
-        {"label": "Chat", "category": "Chat", "points": [{"x": "2021", "y": 4}, {"x": "2022", "y": 8}, {"x": "2023", "y": 12}, {"x": "2024", "y": 16}, {"x": "2025", "y": 19}]},
-        {"label": "Self-Service", "category": "Self-Service", "points": [{"x": "2021", "y": 5}, {"x": "2022", "y": 6}, {"x": "2023", "y": 8}, {"x": "2024", "y": 11}, {"x": "2025", "y": 13}]}
+        {
+          "label": "Telefon",
+          "category": "Telefon",
+          "points": [
+            {
+              "x": "2021",
+              "y": 68
+            },
+            {
+              "x": "2022",
+              "y": 63
+            },
+            {
+              "x": "2023",
+              "y": 57
+            },
+            {
+              "x": "2024",
+              "y": 51
+            },
+            {
+              "x": "2025",
+              "y": 46
+            }
+          ]
+        },
+        {
+          "label": "Chat",
+          "category": "Chat",
+          "points": [
+            {
+              "x": "2021",
+              "y": 4
+            },
+            {
+              "x": "2022",
+              "y": 8
+            },
+            {
+              "x": "2023",
+              "y": 12
+            },
+            {
+              "x": "2024",
+              "y": 16
+            },
+            {
+              "x": "2025",
+              "y": 19
+            }
+          ]
+        },
+        {
+          "label": "Self-Service",
+          "category": "Self-Service",
+          "points": [
+            {
+              "x": "2021",
+              "y": 5
+            },
+            {
+              "x": "2022",
+              "y": 6
+            },
+            {
+              "x": "2023",
+              "y": 8
+            },
+            {
+              "x": "2024",
+              "y": 11
+            },
+            {
+              "x": "2025",
+              "y": 13
+            }
+          ]
+        }
       ],
-      "delta": {"value": "−22", "text": "Prozentpunkte beim Telefon, +15 beim Chat."},
+      "delta": {
+        "value": "−22",
+        "text": "Prozentpunkte beim Telefon, +15 beim Chat."
+      },
       "source": "Anteil an allen Anfragen, 2021 bis 2025 · Quelle: Stadtwerke Lindental, Service-Jahresbericht 2025",
       "notes": "2021 kamen noch 68 Prozent aller Anfragen per Telefon, heute sind es 46 Prozent. Der Chat ist im selben Zeitraum von 4 auf 19 Prozent gewachsen, der Self-Service von 5 auf 13 Prozent. Die E-Mail liegt fast unverändert bei 22 Prozent und fehlt deshalb im Diagramm."
     },
     {
-      "id": "s05", "type": "bars", "variant": "a",
+      "id": "s05",
+      "type": "bars",
+      "variant": "a",
       "eyebrow": "04 · Kosten",
       "title": "Ein Anruf kostet zweieinhalbmal so viel wie ein Chat",
       "unit": "€",
       "items": [
-        {"label": "Telefon", "value": 7.8, "category": "Telefon", "badge": null},
-        {"label": "E-Mail", "value": 4.9, "category": "E-Mail", "badge": null},
-        {"label": "Chat", "value": 3.1, "category": "Chat", "badge": null},
-        {"label": "Self-Service", "value": 0.4, "category": "Self-Service", "badge": null}
+        {
+          "label": "Telefon",
+          "value": 7.8,
+          "category": "Telefon",
+          "badge": null
+        },
+        {
+          "label": "E-Mail",
+          "value": 4.9,
+          "category": "E-Mail",
+          "badge": null
+        },
+        {
+          "label": "Chat",
+          "value": 3.1,
+          "category": "Chat",
+          "badge": null
+        },
+        {
+          "label": "Self-Service",
+          "value": 0.4,
+          "category": "Self-Service",
+          "badge": null
+        }
       ],
-      "heroFactor": {"value": "2,5×", "text": "so teuer wie ein Chat ist ein Anruf."},
+      "heroFactor": {
+        "value": "2,5×",
+        "text": "so teuer wie ein Chat ist ein Anruf."
+      },
       "source": "Vollkosten je bearbeiteter Anfrage 2025 · Quelle: Stadtwerke Lindental, Kostenrechnung Kundenservice 2025",
       "notes": "Ein Anruf kostet die Stadtwerke 7,80 Euro, eine E-Mail 4,90 Euro und ein Chat 3,10 Euro. Am günstigsten ist der Self-Service mit 40 Cent. Auf dem Papier spart also jede Anfrage, die vom Telefon in den Chat wandert, mehr als die Hälfte."
     },
     {
-      "id": "s06", "type": "hero", "variant": "b",
+      "id": "s06",
+      "type": "hero",
+      "variant": "b",
       "eyebrow": "05 · Folgeanrufe",
       "title": "Doch jede dritte Chat-Anfrage landet am Ende am Telefon",
       "value": "34 %",
       "text": "der Chat-Anfragen bleiben ungelöst und führen binnen 48 Stunden zu einem Anruf.",
       "unit": "%",
       "support": [
-        {"label": "Folgeanrufe 2024", "value": 29, "category": "Chat"},
-        {"label": "Folgeanrufe 2025", "value": 34, "category": "Chat"}
+        {
+          "label": "Folgeanrufe 2024",
+          "value": 29,
+          "category": "Chat"
+        },
+        {
+          "label": "Folgeanrufe 2025",
+          "value": 34,
+          "category": "Chat"
+        }
       ],
       "source": "Chat-Anfragen mit Anruf binnen 48 Stunden · Quelle: Stadtwerke Lindental, Kontaktanalyse 2025",
       "notes": "Hier liegt der Haken. 34 Prozent der Chat-Anfragen bleiben ungelöst und führen binnen 48 Stunden zu einem Anruf, im Vorjahr waren es 29 Prozent. Eine solche Anfrage kostet zweimal, zusammen 10,90 Euro, also mehr als ein direkter Anruf. Der Chat löst nur 61 Prozent der Anliegen beim ersten Kontakt, das Telefon 86 Prozent."
     },
     {
-      "id": "s07", "type": "compare", "variant": "b",
+      "id": "s07",
+      "type": "compare",
+      "variant": "b",
       "eyebrow": "06 · Zwei Vorhaben",
       "title": "Erst den Chat reparieren, dann die Warteschleife",
-      "left": {"title": "Rückruf statt Warteschleife", "points": ["60.000 € Investition", "Wartezeit unter 3 Minuten", "Keine Wirkung auf die Kosten"]},
-      "right": {"title": "Chat reparieren", "points": ["180.000 € Investition", "Folgeanrufe von 34 % auf 20 %", "Weniger doppelte Kontakte"]},
+      "left": {
+        "title": "Rückruf statt Warteschleife",
+        "points": [
+          "60.000 € Investition",
+          "Wartezeit unter 3 Minuten",
+          "Keine Wirkung auf die Kosten"
+        ]
+      },
+      "right": {
+        "title": "Chat reparieren",
+        "points": [
+          "180.000 € Investition",
+          "Folgeanrufe von 34 % auf 20 %",
+          "Weniger doppelte Kontakte"
+        ]
+      },
       "verdict": "Empfehlung: Das Budget 2026 in den Chat stecken.",
       "source": "Quelle: Stadtwerke Lindental, Projektanträge Kundenservice 2026",
       "notes": "Das Budget 2026 reicht nur für eines der beiden Vorhaben. Der Rückruf-Service kostet 60.000 Euro und bringt die Wartezeit unter 3 Minuten, ändert aber nichts an den Kosten. Den Chat zu reparieren kostet 180.000 Euro und soll die Folgeanrufe von 34 auf 20 Prozent senken. Wir empfehlen den Chat, weil dort jeder doppelte Kontakt Geld kostet und das Telefon zusätzlich belastet."
     },
     {
-      "id": "s08", "type": "conclusion", "variant": "a",
+      "id": "s08",
+      "type": "conclusion",
+      "variant": "a",
       "eyebrow": "07 · Fazit",
       "title": "Der Chat entlastet das Telefon erst, wenn er Anliegen wirklich löst",
       "cards": [
-        {"icon": "trending-down", "title": "Kunden verlassen das Telefon", "proof": "46 % statt 68 % im Jahr 2021."},
-        {"icon": "triangle-alert", "title": "Der Chat löst zu wenig", "proof": "61 % Erstlösungsquote, 34 % Folgeanrufe."},
-        {"icon": "target", "title": "Erst den Chat reparieren", "proof": "Folgeanrufe von 34 % auf 20 % senken."}
+        {
+          "icon": "trending-down",
+          "title": "Kunden verlassen das Telefon",
+          "proof": "46 % statt 68 % im Jahr 2021.",
+          "action": "Telefonkapazität schrittweise umschichten"
+        },
+        {
+          "icon": "triangle-alert",
+          "title": "Der Chat löst zu wenig",
+          "proof": "61 % Erstlösungsquote, 34 % Folgeanrufe.",
+          "action": "Erstlösung im Chat als Hauptkennzahl führen"
+        },
+        {
+          "icon": "target",
+          "title": "Erst den Chat reparieren",
+          "proof": "Folgeanrufe von 34 % auf 20 % senken.",
+          "action": "Danach das Telefon weiter entlasten"
+        }
       ],
       "source": "Quellen: Stadtwerke Lindental, Service-Jahresbericht 2025; Kontaktanalyse 2025; Projektanträge 2026",
       "notes": "Erstens wandern die Kunden vom Telefon ab: 46 Prozent statt 68 Prozent im Jahr 2021. Zweitens löst der Chat zu wenig, nur 61 Prozent beim ersten Kontakt, und 34 Prozent rufen danach an. Drittens sollte 2026 deshalb zuerst der Chat repariert werden, mit dem Ziel von 20 Prozent Folgeanrufen."
     },
     {
-      "id": "s09", "type": "sources", "variant": "a",
+      "id": "s09",
+      "type": "sources",
+      "variant": "a",
       "eyebrow": "Anhang",
       "title": "Anteile und Kosten stammen aus getrennten Auswertungen",
       "methodNotes": [

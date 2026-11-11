@@ -1,177 +1,439 @@
 {
   "slides": [
     {
-      "id": "s01", "type": "title", "variant": "a",
+      "id": "s01",
+      "type": "title",
+      "variant": "a",
       "eyebrow": "KI-Rechenmacht 2026",
       "title": "Die KI-Schere öffnet sich",
       "subtitle": "Rechenleistung, Kapital und Modelle: USA, China und Europa im Vergleich",
-      "pills": ["Rechenleistung", "Kapital", "Modelle"],
+      "pills": [
+        "Rechenleistung",
+        "Kapital",
+        "Modelle"
+      ],
       "illustration": "chip",
       "source": "Stand: November 2026 · Quellen im Anhang",
       "notes": "Diese Präsentation vergleicht die KI-Rechenmacht der USA, Chinas und Europas. Wir sehen uns Rechenleistung, Kapital und Modellqualität an. Am Ende steht die Frage, welchen Weg Europa gehen sollte."
     },
     {
-      "id": "s02", "type": "donut", "variant": "a",
+      "id": "s02",
+      "type": "donut",
+      "variant": "a",
       "eyebrow": "01 · Rechenleistung",
       "title": "Fast drei Viertel der KI-Rechenleistung stehen in den USA",
       "unit": "%",
       "data": [
-        {"label": "USA", "value": 72.2, "category": "USA"},
-        {"label": "China", "value": 9.6, "category": "China"},
-        {"label": "EU", "value": 5.1, "category": "EU"},
-        {"label": "Malaysia", "value": 2.4, "category": "Malaysia"},
-        {"label": "Indien", "value": 1.6, "category": "Indien"},
-        {"label": "Japan", "value": 1.6, "category": "Japan"},
-        {"label": "Rest der Welt", "value": 7.5, "category": "Rest der Welt"}
+        {
+          "label": "USA",
+          "value": 72.2,
+          "category": "USA"
+        },
+        {
+          "label": "China",
+          "value": 9.6,
+          "category": "China"
+        },
+        {
+          "label": "EU",
+          "value": 5.1,
+          "category": "EU"
+        },
+        {
+          "label": "Malaysia",
+          "value": 2.4,
+          "category": "Malaysia"
+        },
+        {
+          "label": "Indien",
+          "value": 1.6,
+          "category": "Indien"
+        },
+        {
+          "label": "Japan",
+          "value": 1.6,
+          "category": "Japan"
+        },
+        {
+          "label": "Rest der Welt",
+          "value": 7.5,
+          "category": "Rest der Welt"
+        }
       ],
-      "center": {"value": "72 %", "label": "in den USA"},
-      "highlight": {"value": "78 %", "text": "der im 1. Halbjahr 2026 neu gelieferten Rechenleistung gingen in die USA."},
+      "center": {
+        "value": "72 %",
+        "label": "in den USA"
+      },
+      "highlight": {
+        "value": "78 %",
+        "text": "der im 1. Halbjahr 2026 neu gelieferten Rechenleistung gingen in die USA."
+      },
       "source": "Anteil an der seit 2022 gelieferten KI-Chip-Leistung (H100-Äquivalente), Q2 2026 · Quelle: Epoch AI",
       "notes": "Gemessen wird, wohin KI-Chips seit 2022 geliefert wurden, umgerechnet in H100-Äquivalente. Die USA vereinen 72,2 Prozent dieser Rechenleistung, China 9,6 und die EU 5,1 Prozent. Bei den Neulieferungen im ersten Halbjahr 2026 lag der US-Anteil sogar bei 78 Prozent."
     },
     {
-      "id": "s03", "type": "trend", "variant": "a",
+      "id": "s03",
+      "type": "trend",
+      "variant": "a",
       "eyebrow": "02 · Entwicklung",
       "title": "Der Abstand wächst, statt zu schrumpfen",
       "unit": "%",
       "series": [
-        {"label": "USA", "category": "USA", "points": [{"x": "Q3 2023", "y": 57.5}, {"x": "Q2 2026", "y": 72.2}]},
-        {"label": "China", "category": "China", "points": [{"x": "Q3 2023", "y": 16.1}, {"x": "Q2 2026", "y": 9.6}]},
-        {"label": "EU", "category": "EU", "points": [{"x": "Q3 2023", "y": 6.3}, {"x": "Q2 2026", "y": 5.1}]}
+        {
+          "label": "USA",
+          "category": "USA",
+          "points": [
+            {
+              "x": "Q3 2023",
+              "y": 57.5
+            },
+            {
+              "x": "Q2 2026",
+              "y": 72.2
+            }
+          ]
+        },
+        {
+          "label": "China",
+          "category": "China",
+          "points": [
+            {
+              "x": "Q3 2023",
+              "y": 16.1
+            },
+            {
+              "x": "Q2 2026",
+              "y": 9.6
+            }
+          ]
+        },
+        {
+          "label": "EU",
+          "category": "EU",
+          "points": [
+            {
+              "x": "Q3 2023",
+              "y": 6.3
+            },
+            {
+              "x": "Q2 2026",
+              "y": 5.1
+            }
+          ]
+        }
       ],
-      "delta": {"value": "+14,7", "text": "Prozentpunkte gewinnen die USA, China verliert 6,5."},
+      "delta": {
+        "value": "+14,7",
+        "text": "Prozentpunkte gewinnen die USA, China verliert 6,5."
+      },
       "source": "Anteil an der kumulierten KI-Chip-Leistung seit 2022 · Quelle: Epoch AI, Auswertung FourWeekMBA",
       "notes": "Der US-Anteil ist seit dem dritten Quartal 2023 von 57,5 auf 72,2 Prozent gestiegen. Chinas Anteil fiel im selben Zeitraum von 16,1 auf 9,6 Prozent, auch wegen der US-Exportkontrollen. Die EU verliert leicht von 6,3 auf 5,1 Prozent."
     },
     {
-      "id": "s04", "type": "columns", "variant": "a",
+      "id": "s04",
+      "type": "columns",
+      "variant": "a",
       "eyebrow": "03 · Kapazität",
       "title": "Bis 2031 wächst die KI-Kapazität auf mehr als das Achtfache",
-      "unit": "GW", "actualLabel": "2026", "forecastLabel": "2031",
+      "unit": "GW",
+      "actualLabel": "2026",
+      "forecastLabel": "2031",
       "groups": [
-        {"label": "USA", "category": "USA", "actual": 35, "forecast": 255},
-        {"label": "China", "category": "China", "actual": 5, "forecast": 56},
-        {"label": "EU", "category": "EU", "actual": 2, "forecast": 21}
+        {
+          "label": "USA",
+          "category": "USA",
+          "actual": 35,
+          "forecast": 255
+        },
+        {
+          "label": "China",
+          "category": "China",
+          "actual": 5,
+          "forecast": 56
+        },
+        {
+          "label": "EU",
+          "category": "EU",
+          "actual": 2,
+          "forecast": 21
+        }
       ],
-      "highlight": {"value": "8×", "text": "mehr KI-Kapazität weltweit bis 2031 (Szenario, keine Gewissheit)"},
+      "highlight": {
+        "value": "8×",
+        "text": "mehr KI-Kapazität weltweit bis 2031 (Szenario, keine Gewissheit)"
+      },
       "source": "Elektrische Leistung der KI-Rechenzentren, 2031 gerundete Prognose · Quelle: Bruegel 18/2026, Europe-2031-Datensatz",
       "notes": "Heute betreiben die USA 35 Gigawatt KI-Rechenzentren, China 5 und die EU 2. Bis 2031 sollen es rund 255, 56 und 21 Gigawatt werden. Die Prognose schreibt die heute bekannten Pläne fort und ist ein Szenario, keine Gewissheit."
     },
     {
-      "id": "s05", "type": "circles", "variant": "a",
+      "id": "s05",
+      "type": "circles",
+      "variant": "a",
       "eyebrow": "04 · Standorte",
       "title": "Der größte US-Standort ist 15-mal so groß wie der größte europäische",
       "items": [
-        {"label": "Größter Standort USA", "value": 1250, "unit": "MW", "category": "USA"},
-        {"label": "Größter Standort Europa", "value": 83, "unit": "MW", "category": "EU"}
+        {
+          "label": "Größter Standort USA",
+          "value": 1250,
+          "unit": "MW",
+          "category": "USA"
+        },
+        {
+          "label": "Größter Standort Europa",
+          "value": 83,
+          "unit": "MW",
+          "category": "EU"
+        }
       ],
       "source": "Größter einzelner KI-Standort · Quelle: Europe-2031-Szenario via Implicator, Local AI Report #5",
       "notes": "Der größte KI-Standort der USA hat 1.250 Megawatt, der größte in Europa 83 Megawatt. Die Kreisflächen bilden dieses Verhältnis maßstabsgetreu ab. Dazu kommt das Tempo: In den USA dauert der Bau 24 Monate, in Deutschland 42."
     },
     {
-      "id": "s06", "type": "bars", "variant": "a",
+      "id": "s06",
+      "type": "bars",
+      "variant": "a",
       "eyebrow": "05 · Privates Kapital",
       "title": "In den USA fließt 23-mal mehr privates KI-Kapital als in China",
       "unit": "Mrd. $",
       "items": [
-        {"label": "USA", "value": 285.9, "category": "USA", "badge": "+160 %"},
-        {"label": "China", "value": 12.4, "category": "China", "badge": "+32 %"},
-        {"label": "Europa", "value": 20.9, "category": "EU", "badge": "+7 %"}
+        {
+          "label": "USA",
+          "value": 285.9,
+          "category": "USA",
+          "badge": "+160 %"
+        },
+        {
+          "label": "China",
+          "value": 12.4,
+          "category": "China",
+          "badge": "+32 %"
+        },
+        {
+          "label": "Europa",
+          "value": 20.9,
+          "category": "EU",
+          "badge": "+7 %"
+        }
       ],
-      "heroFactor": {"value": "23×", "text": "so viel privates Kapital wie in China"},
+      "heroFactor": {
+        "value": "23×",
+        "text": "so viel privates Kapital wie in China"
+      },
       "source": "Private KI-Investitionen 2025, Wachstum ggü. 2024 · Quelle: Stanford HAI, AI Index Report 2026",
       "notes": "Private Investoren haben 2025 in den USA 285,9 Milliarden Dollar in KI-Unternehmen gesteckt. Europa kommt auf 20,9 und China auf 12,4 Milliarden. Nicht enthalten sind Chinas staatliche Lenkungsfonds, der tatsächliche Abstand ist also kleiner."
     },
     {
-      "id": "s07", "type": "table", "variant": "a",
+      "id": "s07",
+      "type": "table",
+      "variant": "a",
       "eyebrow": "06 · Konzerninvestitionen",
       "title": "Vier US-Konzerne investieren 2026 mehr als China und Europa zusammen",
-      "columns": [{"label": "Region", "align": "left"}, {"label": "Wert 2026", "align": "right"}, {"label": "Was gemessen wird", "align": "left"}],
+      "columns": [
+        {
+          "label": "Region",
+          "align": "left"
+        },
+        {
+          "label": "Wert 2026",
+          "align": "right"
+        },
+        {
+          "label": "Was gemessen wird",
+          "align": "left"
+        }
+      ],
       "rows": [
-        ["USA", "720–745 Mrd. $", "Investitionen von vier Konzernen"],
-        ["China", "ca. 130 Mrd. $", "KI-Infrastruktur der Plattformen"],
-        ["Europa", "47 Mrd. $", "Ausgaben für KI-Server insgesamt"]
+        [
+          "USA",
+          "720–745 Mrd. $",
+          "Investitionen von vier Konzernen"
+        ],
+        [
+          "China",
+          "ca. 130 Mrd. $",
+          "KI-Infrastruktur der Plattformen"
+        ],
+        [
+          "Europa",
+          "47 Mrd. $",
+          "Ausgaben für KI-Server insgesamt"
+        ]
       ],
       "highlightRow": 0,
       "source": "Die drei Werte messen nicht exakt dasselbe · Quellen: datacentres.com, StockHub, Futurum Group",
       "notes": "Amazon, Alphabet, Microsoft und Meta planen für 2026 zusammen 720 bis 745 Milliarden Dollar. Chinas große Plattformen kommen auf rund 130 Milliarden, Europa gibt geschätzt 47 Milliarden für KI-Server aus. Die Werte messen nicht dasselbe und stehen deshalb in einer Tabelle statt in einem Diagramm."
     },
     {
-      "id": "s08", "type": "dots", "variant": "a",
+      "id": "s08",
+      "type": "dots",
+      "variant": "a",
       "eyebrow": "07 · Modelle",
       "title": "Bei bedeutenden KI-Modellen liegt Europa fast bei null",
       "items": [
-        {"label": "USA", "count": 50, "category": "USA"},
-        {"label": "China", "count": 30, "category": "China"},
-        {"label": "Europa", "count": 2, "category": "EU"}
+        {
+          "label": "USA",
+          "count": 50,
+          "category": "USA"
+        },
+        {
+          "label": "China",
+          "count": 30,
+          "category": "China"
+        },
+        {
+          "label": "Europa",
+          "count": 2,
+          "category": "EU"
+        }
       ],
       "source": "Bedeutende KI-Modelle 2025 nach Herkunft · 1 Punkt = 1 Modell · Quelle: Stanford HAI, AI Index Report 2026",
       "notes": "Der AI Index zählt für 2025 genau 50 bedeutende Modelle aus den USA, 30 aus China und 2 aus Europa. China hat seine Zahl gegenüber dem Vorjahr verdoppelt. Jeder Punkt steht für ein Modell."
     },
     {
-      "id": "s09", "type": "hero", "variant": "a",
+      "id": "s09",
+      "type": "hero",
+      "variant": "a",
       "eyebrow": "08 · Konzentration",
       "title": "Kalifornien allein zieht zehnmal so viel KI-Kapital an wie Europa",
       "value": "10×",
       "text": "so viel privates KI-Kapital wie ganz Europa fließt allein nach Kalifornien.",
       "unit": "Mrd. $",
       "support": [
-        {"label": "Kalifornien", "value": 218, "category": "USA"},
-        {"label": "Europa", "value": 20.9, "category": "EU"}
+        {
+          "label": "Kalifornien",
+          "value": 218,
+          "category": "USA"
+        },
+        {
+          "label": "Europa",
+          "value": 20.9,
+          "category": "EU"
+        }
       ],
       "source": "Private KI-Investitionen 2025 · Quelle: Stanford HAI, AI Index Report 2026",
       "notes": "Von den 285,9 Milliarden Dollar in den USA entfallen 218 Milliarden auf Kalifornien. Das sind mehr als 75 Prozent der US-Summe und rund das Zehnfache von ganz Europa. Kapital und Rechenleistung konzentrieren sich also an sehr wenigen Orten."
     },
     {
-      "id": "s10", "type": "kpis", "variant": "b",
+      "id": "s10",
+      "type": "kpis",
+      "variant": "b",
       "eyebrow": "09 · Europas Antwort",
       "title": "Europa will 200 Milliarden Euro für KI mobilisieren",
       "cards": [
-        {"icon": "banknote", "value": "200 Mrd. €", "text": "sollen über mehrere Jahre mobilisiert werden"},
-        {"icon": "coins", "value": "20 Mrd. €", "text": "Fonds für KI-Gigafactories"},
-        {"icon": "factory", "value": "5", "text": "Gigafactories mit je ca. 100.000 Chips geplant"},
-        {"icon": "server", "value": "13", "text": "AI Factories in 17 Mitgliedstaaten eingerichtet"}
+        {
+          "icon": "banknote",
+          "value": "200 Mrd. €",
+          "text": "sollen über mehrere Jahre mobilisiert werden"
+        },
+        {
+          "icon": "coins",
+          "value": "20 Mrd. €",
+          "text": "Fonds für KI-Gigafactories"
+        },
+        {
+          "icon": "factory",
+          "value": "5",
+          "text": "Gigafactories mit je ca. 100.000 Chips geplant"
+        },
+        {
+          "icon": "server",
+          "value": "13",
+          "text": "AI Factories in 17 Mitgliedstaaten eingerichtet"
+        }
       ],
       "source": "InvestAI und KI-Gigafactories · Quellen: OECD.AI Policy Navigator, HPCwire, The Good Lobby",
       "notes": "Mit InvestAI will die EU 200 Milliarden Euro für KI mobilisieren, öffentlich und privat über mehrere Jahre. 20 Milliarden fließen in einen Fonds für bis zu fünf Gigafactories mit je rund 100.000 Chips. 13 AI Factories in 17 Mitgliedstaaten sind bereits eingerichtet."
     },
     {
-      "id": "s11", "type": "timeline", "variant": "a",
+      "id": "s11",
+      "type": "timeline",
+      "variant": "a",
       "eyebrow": "10 · Zeitplan",
       "title": "Die ersten Gigafactories laufen frühestens ab 2027",
       "steps": [
-        {"date": "Februar 2025", "text": "InvestAI angekündigt", "done": true},
-        {"date": "Dezember 2025", "text": "Absichtserklärung von EU-Kommission und EIB", "done": true},
-        {"date": "Anfang 2027", "text": "Vergabeentscheidungen für die Gigafactories", "done": false},
-        {"date": "ab 2027", "text": "Erste Gigafactories in Betrieb", "done": false}
+        {
+          "date": "Februar 2025",
+          "text": "InvestAI angekündigt",
+          "done": true
+        },
+        {
+          "date": "Dezember 2025",
+          "text": "Absichtserklärung von EU-Kommission und EIB",
+          "done": true
+        },
+        {
+          "date": "Anfang 2027",
+          "text": "Vergabeentscheidungen für die Gigafactories",
+          "done": false
+        },
+        {
+          "date": "ab 2027",
+          "text": "Erste Gigafactories in Betrieb",
+          "done": false
+        }
       ],
       "source": "Gefüllt = erledigt, offen = geplant · Quellen: OECD.AI, HPCwire, The Good Lobby",
       "notes": "InvestAI wurde im Februar 2025 angekündigt, im Dezember 2025 folgte die Absichtserklärung von Kommission und EIB. Die Vergabeentscheidungen fallen Anfang 2027. Erst danach gehen die ersten Gigafactories in Betrieb."
     },
     {
-      "id": "s12", "type": "compare", "variant": "a",
+      "id": "s12",
+      "type": "compare",
+      "variant": "a",
       "eyebrow": "11 · Zwei Wege",
       "title": "Europa muss sich zwischen Masse und Effizienz entscheiden",
-      "left": {"title": "Eigene Großrechenzentren", "points": ["Bis zu 5 Gigafactories", "Start frühestens 2027", "42 Monate Bauzeit"]},
-      "right": {"title": "Effizienz wie China", "points": ["Ein Zehntel der Rechenleistung", "Nur 2,7 % Rückstand", "Oft offene Modelle"]},
+      "left": {
+        "title": "Eigene Großrechenzentren",
+        "points": [
+          "Bis zu 5 Gigafactories",
+          "Start frühestens 2027",
+          "42 Monate Bauzeit"
+        ]
+      },
+      "right": {
+        "title": "Effizienz wie China",
+        "points": [
+          "Ein Zehntel der Rechenleistung",
+          "Nur 2,7 % Rückstand",
+          "Oft offene Modelle"
+        ]
+      },
       "verdict": "Diskussionsfrage: bauen wie die USA oder aufholen wie China?",
       "source": "Quellen: Stanford HAI, AI Index Report 2026; Local AI Report #5; The Good Lobby",
       "notes": "Europa kann versuchen, mit eigenen Großrechenzentren aufzuholen, braucht dafür aber Jahre. China zeigt den anderen Weg: mit rund einem Zehntel der Rechenleistung liegt sein bestes Modell nur 2,7 Prozent zurück. Welcher Weg passt zu Europa?"
     },
     {
-      "id": "s13", "type": "conclusion", "variant": "a",
+      "id": "s13",
+      "type": "conclusion",
+      "variant": "a",
       "eyebrow": "12 · Fazit",
       "title": "Rechenleistung entscheidet, aber nicht allein",
       "cards": [
-        {"icon": "trending-up", "title": "Die USA bauen ihren Vorsprung aus", "proof": "78 % der neuen Rechenleistung, 23-mal mehr privates Kapital."},
-        {"icon": "gauge", "title": "China gleicht mit Effizienz aus", "proof": "Ein Zehntel der Rechenleistung, nur 2,7 % Rückstand."},
-        {"icon": "clock", "title": "Europa plant, die anderen bauen", "proof": "Rund 5 % Anteil, Gigafactories frühestens ab 2027."}
+        {
+          "icon": "trending-up",
+          "title": "Die USA bauen ihren Vorsprung aus",
+          "proof": "78 % der neuen Rechenleistung, 23-mal mehr privates Kapital.",
+          "action": "Rechenkapazität früh und langfristig sichern"
+        },
+        {
+          "icon": "gauge",
+          "title": "China gleicht mit Effizienz aus",
+          "proof": "Ein Zehntel der Rechenleistung, nur 2,7 % Rückstand.",
+          "action": "Effizienz der Modelle mitmessen, nicht nur Chips"
+        },
+        {
+          "icon": "clock",
+          "title": "Europa plant, die anderen bauen",
+          "proof": "Rund 5 % Anteil, Gigafactories frühestens ab 2027.",
+          "action": "Bauzeiten verkürzen statt Programme ankündigen"
+        }
       ],
       "source": "Quellen: Epoch AI; Stanford HAI, AI Index Report 2026; The Good Lobby",
       "notes": "Erstens bauen die USA ihren Vorsprung bei Chips und Kapital weiter aus. Zweitens zeigt China, dass Modellqualität nicht allein von Rechenleistung abhängt. Drittens plant Europa noch, während die anderen bereits bauen."
     },
     {
-      "id": "s14", "type": "sources", "variant": "a",
+      "id": "s14",
+      "type": "sources",
+      "variant": "a",
       "eyebrow": "Anhang",
       "title": "Die Zahlen beruhen auf unterschiedlichen Messgrößen",
       "methodNotes": [

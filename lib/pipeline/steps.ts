@@ -88,6 +88,7 @@ export function checkSlide(slide: Slide, known: Set<number>): string[] {
   if (invented.size) errors.push(`Zahl ${[...invented].join(", ")} im Text oder in den Notizen steht nicht in den Rohdaten. Nichts ausrechnen oder ableiten; nur Werte verwenden, die wörtlich in den Rohdaten stehen.`);
   if (slide.type === "donut" && slide.unit === "%" && slide.data.reduce((n, d) => n + d.value, 0) > 100.5) errors.push("Die Anteile ergeben mehr als 100 %. Ein Donut zeigt Teile eines Ganzen: nur die Antworten auf dieselbe Frage verwenden.");
   if (slide.type === "hero" && slide.text.trim() && slide.title.toLowerCase().includes(slide.text.trim().toLowerCase())) errors.push("`text` wiederholt den Titel. Dort steht ein Satz, der die große Zahl einordnet und im Titel noch nicht vorkommt.");
+  if (slide.type === "conclusion" && slide.cards.some(c => !c.action.trim())) errors.push('Jede Fazit-Karte braucht `action`: was aus der Aussage folgt, als kurze Handlung ohne Zahl (z. B. "Standorte nach Auslastung wählen").');
   if (slide.type === "compare" && Math.min(slide.left.points.length, slide.right.points.length) < 2) errors.push("Jede Seite des Vergleichs braucht 2–3 Punkte, sonst steht eine fast leere Karte neben einer vollen. Punkte aus den Rohdaten ergänzen.");
   return [...errors, ...checkTexts(slide)];
 }
@@ -112,7 +113,9 @@ function specSystem(type: SlideType) {
     return deck && plan ? [{deck, plan}] : [];
   });
   const example = (slide: Slide | undefined, plan: Review, note = "") => slide ? [`### Planzeile${note}\n${JSON.stringify(plan.slides.find(r => r.type === slide.type) ?? {})}\n\n### Antwort\n${JSON.stringify(slide)}`] : [];
-  const same = found.flatMap(f => example(f.deck.slides.find(s => s.type === type), f.plan));
+  // Types that occur in neither example deck have a stand-alone example in examples/slides.json.
+  const extra = (json<{row: unknown; slide: Slide}[]>("examples/slides.json") ?? []).filter(e => e.slide.type === type).map(e => `### Planzeile\n${JSON.stringify(e.row)}\n\n### Antwort\n${JSON.stringify(e.slide)}`);
+  const same = [...found.flatMap(f => example(f.deck.slides.find(s => s.type === type), f.plan)), ...extra];
   // Fewer than two examples of this type: add one of another type for tone and length.
   const other = same.length < 2 && found[0] ? example(found[0].deck.slides.find(s => s.type !== type && s.type !== "title" && s.type !== "sources"), found[0].plan, " (anderer Folientyp, nur als Vorbild für Ton und Länge)") : [];
   return `${prompt("spec")}\n\n## Folientyp dieser Folie: ${type}` + [...same, ...other].map((e, i) => `\n\n## Beispiel ${i + 1}\n${e}`).join("");

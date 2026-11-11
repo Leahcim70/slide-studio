@@ -456,17 +456,20 @@
         {
           "icon": "trending-up",
           "title": "Deutschland baut schnell",
-          "proof": "+133.600 Ladepunkte seit 2022, Ziel: 800.000."
+          "proof": "+133.600 Ladepunkte seit 2022, Ziel: 800.000.",
+          "action": "Ausbautempo halten"
         },
         {
           "icon": "gauge",
           "title": "Aber die Punkte stehen leer",
-          "proof": "Nur 12 % Auslastung, Niederlande 21 %."
+          "proof": "Nur 12 % Auslastung, Niederlande 21 %.",
+          "action": "Standorte nach Auslastung wählen"
         },
         {
           "icon": "zap",
           "title": "Leistung fehlt an den Achsen",
-          "proof": "23 von 50 Rastanlagen ohne Schnelllader."
+          "proof": "23 von 50 Rastanlagen ohne Schnelllader.",
+          "action": "Schnelllader zuerst an die Fernachsen"
         }
       ],
       "source": "Quellen: Europäische Beobachtungsstelle für Ladeinfrastruktur; Betreiberbefragung 2025; Automobilclub-Ladetest 2026",

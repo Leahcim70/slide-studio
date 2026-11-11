@@ -40,13 +40,20 @@ export const slideSchemas = {
   table: z.object({...base, type: z.literal("table"), columns: z.array(z.object({label: t(30), align: z.enum(["left", "right"])})).min(2).max(5), rows: z.array(z.array(t(40)).min(2).max(5)).min(1).max(8), highlightRow: z.number().int().min(0).max(7).nullable()})
     .refine(s => s.rows.every(r => r.length === s.columns.length), {message: "Jede Zeile braucht genau so viele Zellen wie columns."}),
   compare: z.object({...base, type: z.literal("compare"), left: side, right: side, verdict: t(120)}),
-  conclusion: z.object({...base, type: z.literal("conclusion"), cards: z.array(z.object({icon, title: t(50).min(1), proof: t(90)})).length(3)}),
+  // 100 % bar for the answers to one survey question (ordered scale); a missing remainder is drawn as "Rest".
+  stack: z.object({...base, type: z.literal("stack"), unit, data: z.array(datum).min(2).max(6), highlight: callout}),
+  // The same measure for 2–3 groups, each with its own bars on one common scale.
+  groups: z.object({...base, type: z.literal("groups"), unit, verdict: t(120),
+    groups: z.array(z.object({title: t(40).min(1), category, items: z.array(z.object({label: t(40).min(1), value: z.number()})).min(1).max(4)})).min(2).max(3)}),
+  // `action` has a default so decks saved before it existed still load; new slides must fill it (checkSlide).
+  conclusion: z.object({...base, type: z.literal("conclusion"), cards: z.array(z.object({icon, title: t(50).min(1), proof: t(90),
+    action: t(60).default("").describe("Was daraus folgt, als kurze Handlung")})).length(3)}),
   sources: z.object({...base, type: z.literal("sources"), methodNotes: z.array(t(160).min(1)).max(4), sources: z.array(t(110).min(1)).min(1).max(8)}),
 };
 export type SlideType = keyof typeof slideSchemas;
 export const slideTypes = Object.keys(slideSchemas) as SlideType[];
 const s = slideSchemas;
-export const slideSchema = z.discriminatedUnion("type", [s.title, s.donut, s.trend, s.bars, s.columns, s.hero, s.circles, s.dots, s.kpis, s.timeline, s.table, s.compare, s.conclusion, s.sources]);
+export const slideSchema = z.discriminatedUnion("type", [s.title, s.donut, s.trend, s.bars, s.columns, s.hero, s.circles, s.dots, s.kpis, s.timeline, s.table, s.compare, s.stack, s.groups, s.conclusion, s.sources]);
 export const deckSchema = z.object({slides: z.array(slideSchema).min(1).max(20)});
 export type Slide = z.infer<typeof slideSchema>;
 export type SlideOf<T extends SlideType> = Extract<Slide, {type: T}>;

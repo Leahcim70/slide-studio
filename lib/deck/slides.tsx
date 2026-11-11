@@ -17,6 +17,13 @@ const Raw = ({html, className}: {html: string; className?: string}) => <div clas
 // Big figures use the largest scale step their length allows (hero 120 → title 64 → kpi 40).
 const big = (v: string) => v.length <= 4 ? "big-hero" : v.length <= 9 ? "big-title" : "big-kpi";
 
+// Shares that add up to less than 100 % get a neutral rest segment, so 59 % fills 59 % of the ring or bar. 0 % stays in the legend only.
+type Share = {label: string; value: number; category: string};
+const withRest = (data: Share[], unit: string): Share[] => {
+  const sum = data.reduce((n, d) => n + d.value, 0);
+  return unit === "%" && sum < 99.5 ? [...data, {label: "Rest", value: Math.round((100 - sum) * 10) / 10, category: "Rest"}] : data;
+};
+
 function Frame({slide, ctx, titleClass = "", sourceNote = "", children}: {slide: Slide; ctx: Ctx; titleClass?: string; sourceNote?: string; children: ReactNode}) {
   return <section className={`slide t-${slide.type} v-${slide.variant} bg-${ctx.bgClass}`} data-slide-id={slide.id} data-bg={ctx.backdrop.join(" ")}>
     <header className="head">
@@ -45,9 +52,7 @@ export const templates: {[T in SlideType]: (slide: SlideOf<T>, ctx: Ctx) => Reac
     </Frame>;
   },
   donut(s, ctx) {
-    // Shares that add up to less than 100 % get a neutral rest segment, so 59 % fills 59 % of the ring. 0 % stays in the legend only.
-    const sum = s.data.reduce((n, d) => n + d.value, 0);
-    const data = s.unit === "%" && sum < 99.5 ? [...s.data, {label: "Rest", value: Math.round((100 - sum) * 10) / 10, category: "Rest"}] : s.data;
+    const data = withRest(s.data, s.unit);
     return <Frame slide={s} ctx={ctx}>
       <div className="split">
         <div className="donut">
@@ -188,12 +193,41 @@ export const templates: {[T in SlideType]: (slide: SlideOf<T>, ctx: Ctx) => Reac
       {s.verdict && <div className="hl verdict" data-bg={`${ctx.theme.highlightFrom} ${ctx.theme.highlightTo}`}><div className="hl-text" data-qa="verdict">{s.verdict}</div></div>}
     </Frame>;
   },
+  stack(s, ctx) {
+    const data = withRest(s.data, s.unit);
+    return <Frame slide={s} ctx={ctx}>
+      <div className="stack-bar">{data.filter(d => d.value > 0).map((d, i) => <span key={i} style={{flex: `${d.value} 0 0`, background: ctx.color(d.category)}}/>)}</div>
+      <div className="stack-legend">{data.map((d, i) => <div className="stack-item" key={i}>
+        <span className="swatch" style={{background: ctx.color(d.category)}}/>
+        <div className="kpi" data-qa={`data.${i}.value`}>{withUnit(d.value, s.unit)}</div>
+        <div className="muted" data-qa={`data.${i}.label`}>{d.label}</div>
+      </div>)}</div>
+      {s.highlight && <Highlight {...s.highlight} field="highlight" ctx={ctx}/>}
+    </Frame>;
+  },
+  groups(s, ctx) {
+    const max = Math.max(...s.groups.flatMap(g => g.items.map(i => i.value)), 0); // one scale for all groups
+    return <Frame slide={s} ctx={ctx}>
+      <div className="groups">{s.groups.map((g, k) => <div className="card group" key={k}>
+        <div className="kpi" data-qa={`groups.${k}.title`}>{g.title}</div>
+        {g.items.map((i, n) => <div className="support-row" key={n}>
+          <span data-qa={`groups.${k}.items.${n}.label`}>{i.label}</span>
+          <span className="legend-value" data-qa={`groups.${k}.items.${n}.value`}>{withUnit(i.value, s.unit)}</span>
+          <span className="track"><span style={{width: `${i.value > 0 ? Math.max(1, i.value / max * 100) : 0}%`, background: ctx.color(g.category)}}/></span>
+        </div>)}
+      </div>)}</div>
+      {s.verdict && <div className="hl verdict" data-bg={`${ctx.theme.highlightFrom} ${ctx.theme.highlightTo}`}><div className="hl-text" data-qa="verdict">{s.verdict}</div></div>}
+    </Frame>;
+  },
   conclusion(s, ctx) {
     return <Frame slide={s} ctx={ctx}>
       <div className="cards3">{s.cards.map((c, k) => <div className="ccard" key={k}>
         <Raw className="icon" html={ctx.icon(c.icon)}/>
         <div className="kpi" data-qa={`cards.${k}.title`}>{c.title}</div>
-        <div className="ccard-proof" data-qa={`cards.${k}.proof`}>{c.proof}</div>
+        <div className="ccard-text">
+          <div className="ccard-proof" data-qa={`cards.${k}.proof`}>{c.proof}</div>
+          {c.action && <div className="ccard-action" data-qa={`cards.${k}.action`}>{c.action}</div>}
+        </div>
       </div>)}</div>
     </Frame>;
   },

@@ -65,6 +65,7 @@
 .v2 .create h2{font-size:15px;letter-spacing:0;text-transform:none;margin-bottom:4px}
 .v2 .create label{display:block;margin:0;font-size:12px;font-weight:400;color:var(--dim)}
 .v2 .create textarea{height:240px;font-size:13px}
+.v2 .create input[type=text]{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:8px 10px;font-size:13px;margin-bottom:10px}
 .v2 .create .file{display:inline-flex;align-items:center;color:var(--text);font-size:13px;cursor:pointer}
 .v2 .create .file input{position:absolute;opacity:0;width:1px;height:1px}
 .v2 .create .file:focus-within{outline:2px solid var(--accent);outline-offset:1px}

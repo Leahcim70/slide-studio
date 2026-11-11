@@ -9,7 +9,7 @@ import { POST as lint } from "../app/api/v2/lint/route";
 import { GET as player } from "../app/api/v2/player/route";
 import { POST as render } from "../app/api/v2/render/route";
 import { GET as runs } from "../app/api/v2/runs/route";
-import { generate } from "../app/api/v2/shared";
+import { generate, runName } from "../app/api/v2/shared";
 import { loadConfig } from "../lib/config";
 import { deckSchema } from "../lib/deck/schema";
 import type { Chat } from "../lib/pipeline/llm";
@@ -94,20 +94,24 @@ test("generate: validates input, streams the run events and the new run, one gen
     keyMessages: ["Die USA bauen ihren Vorsprung aus.", "China gleicht mit Effizienz aus.", "Europa plant, die anderen bauen."],
     slides: example.slides.map((s, i) => ({nr: i + 1, role: i === 0 ? "Einstieg" : i === 8 ? "Wendepunkt" : i === 12 ? "Fazit" : i === 13 ? "Anhang" : "Lage", statement: s.title, type: s.type, data: "", source: s.source})),
   };
+  let storylineInput = "";
   const chat: Chat = async (step, req) => {
-    if (step === "storyline") return JSON.stringify(plan);
+    if (step === "storyline") { storylineInput = req.user; return JSON.stringify(plan); }
     if (step === "art_director") return JSON.stringify({...plan, changes: []});
     if (step === "spec") return JSON.stringify(example.slides.find(s => s.type === /vom Typ "([\w-]+)"/.exec(req.user)![1]));
     if (step === "vision_qa") return JSON.stringify({slideId: /slideId: (\w+)/.exec(req.user)![1], issues: []});
     return JSON.stringify(example.slides.find(s => s.id === /"id":"(\w+)"/.exec(req.user)![1]));
   };
-  const deps = {chat, config: loadConfig("/nonexistent/config.yaml")}, body = {input: JSON.stringify(example), theme: "corporate"};
+  const deps = {chat, config: loadConfig("/nonexistent/config.yaml")}, title = `Prüf-Titel ${process.pid}: KI & Größe`, body = {input: JSON.stringify(example), theme: "corporate", title};
   const response = await generate(post("/generate", body), deps);
   await assert.rejects(generate(post("/generate", body), deps), {status: 429});
   assert.equal(response.headers.get("Content-Type"), "application/x-ndjson");
   const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line)), result = events.at(-1);
   assert.equal(result.type, "result", JSON.stringify(result)); assert.deepEqual(result.themes, ["corporate"]);
   created.push(path.join("output", result.run));
+  // The title names the run and reaches the model as the heading of the raw data.
+  assert.equal(result.run, `pruef-titel-${process.pid}-ki-groesse`); assert.ok(storylineInput.includes(`# ${title}\n\n`));
+  assert.match(runName(""), /^\d{4}-\d\d-\d\d_/); assert.match(runName("Ärger", () => true), /^aerger-\d{4}-/); assert.match(runName("../..//"), /^\d{4}-/);
   assert.ok(events.some(e => e.type === "progress" && e.step === "storyline"));
   assert.ok(events.some(e => e.type === "progress" && e.step === "qa" && e.message.startsWith("[corporate]")));
   const {runs: found} = await (await runs(get("/runs"))).json();

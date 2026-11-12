@@ -1,14 +1,13 @@
-import { checkSlide, exportSchema } from "@/lib/schema";
-import { boundedRequest, errorResponse, HttpError } from "@/lib/http";
-import { createPptx } from "@/lib/pptx";
+import { z } from "zod";
+import { errorResponse } from "@/lib/http";
+import { engine, query, readDeck, readImages, targetSchema } from "../shared";
 export const runtime = "nodejs";
-export async function POST(request: Request) {
+const types = {pdf: "application/pdf", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", html: "text/html; charset=utf-8"};
+export async function GET(request: Request) {
   try {
-    const input = await boundedRequest(request, 256 * 1024);
-    const {deck, sources} = exportSchema.parse(await input.json());
-    const errors = deck.slides.flatMap((slide, i) => checkSlide(slide).errors.map(e => `Folie ${i + 1}: ${e}`));
-    if (errors.length) throw new HttpError(`Diese Folien lassen sich so nicht zeichnen: ${errors.join("; ")}`);
-    const buffer = await createPptx(deck, sources);
-    return new Response(new Uint8Array(buffer), {headers: {"Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation", "Content-Disposition": 'attachment; filename="slide-studio.pptx"', "Cache-Control": "no-store"}});
+    const {run, theme, format} = query(request, targetSchema.extend({format: z.enum(["pdf", "pptx", "html"])})), deck = readDeck(run, theme), images = readImages(run, theme);
+    const {exportPdf, exportPptx, renderPlayer} = engine();
+    const file = format === "pdf" ? await exportPdf(deck, theme, images) : format === "pptx" ? await exportPptx(deck, theme, images) : Buffer.from(renderPlayer(deck, theme, images));
+    return new Response(new Uint8Array(file), {headers: {"Content-Type": types[format], "Content-Disposition": `attachment; filename="${run}-${theme}.${format}"`, "Cache-Control": "no-store"}});
   } catch (error) { return errorResponse(error); }
 }

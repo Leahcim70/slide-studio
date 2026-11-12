@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Config, StepName } from "../config";
-import type { Log } from "../log";
+export type Log = (event: string, data?: Record<string, unknown>) => void;
 
 // One chat call per pipeline step. Model, temperature, thinking, timeout and keep_alive come from config.yaml.
 export type ChatRequest = {system: string; user: string; schema?: object; images?: string[]};

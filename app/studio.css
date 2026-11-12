@@ -1,4 +1,4 @@
-/* Everything is scoped to .v2 and resets what app/globals.css sets on bare elements, so the legacy page is unaffected. */
+body{margin:0}
 .v2{--bg:#0d0e11;--panel:#15171b;--raised:#1d2026;--line:#272b33;--text:#e5e8ee;--dim:#8891a0;--accent:#7c9cff;--bad:#ff5c7c;
   position:fixed;inset:0;display:grid;grid-template:48px minmax(0,1fr)/204px minmax(0,1fr) 400px;background:var(--bg);color:var(--text);
   font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}

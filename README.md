@@ -12,7 +12,6 @@ Rohdaten → STORYLINE → ART DIRECTOR → SPEC (JSON je Folie) → RENDER (HTM
 ```bash
 npm ci
 npx playwright install chromium     # einmalig, ca. 150 MB
-cp -n .env.example .env.local       # nur für den alten Generator nötig
 ```
 
 Voraussetzungen: Node ≥ 22.13, Ollama mit den in `config.yaml` genannten Modellen. Alles läuft offline; beim Rendern gibt es keine externen Requests.
@@ -27,10 +26,10 @@ npm run generate -- tests/fixtures/ki-rechenmacht-rohdaten.md --theme all --out 
 npm run render -- tests/fixtures/deck-example.json --theme editorial --out output/demo
 
 # Vorschau, Editor und Präsentationsmodus
-npm run dev            # http://127.0.0.1:3000/v2
+npm run dev            # http://127.0.0.1:3000
 ```
 
-In `/v2` legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel dient nur der eigenen Ordnung: Er benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und damit den Eintrag in der Laufliste. An das Modell geht er nicht. Unter „Anweisungen" stehen allgemeine Vorgaben für die ganze Präsentation (Zielgruppe, Schwerpunkt, Ton); sie gehen an die Schritte STORYLINE, ART DIRECTOR und SPEC. Zahlen kommen weiter nur aus den Rohdaten. Eine Folienzahl („4-5 Slides“, „6 bis 8 Folien“, „höchstens 8 Folien“) liest der Code aus den Anweisungen, ersatzweise aus den Rohdaten, und prüft den Plan dagegen; sie zählt Titel, Fazit und Quellen mit (4 bis 16 Folien). Ohne Angabe bleibt es bei 10–14.
+In der Oberfläche legt „Neue Präsentation" einen Lauf aus eingefügten Rohdaten an. Der optionale Titel dient nur der eigenen Ordnung: Er benennt das Laufverzeichnis (`output/<titel>`, sonst ein Zeitstempel) und damit den Eintrag in der Laufliste. An das Modell geht er nicht. Unter „Anweisungen" stehen allgemeine Vorgaben für die ganze Präsentation (Zielgruppe, Schwerpunkt, Ton); sie gehen an die Schritte STORYLINE, ART DIRECTOR und SPEC. Zahlen kommen weiter nur aus den Rohdaten. Eine Folienzahl („4-5 Slides“, „6 bis 8 Folien“, „höchstens 8 Folien“) liest der Code aus den Anweisungen, ersatzweise aus den Rohdaten, und prüft den Plan dagegen; sie zählt Titel, Fazit und Quellen mit (4 bis 16 Folien). Ohne Angabe bleibt es bei 10–14.
 
 Optionen von `generate`:
 
@@ -66,7 +65,7 @@ Die Spezifikation hat kein Theme: die Schritte 1–3 laufen einmal, Rendern, QA 
 
 ### Präsentieren
 
-`deck.html` öffnen (oder in `/v2` „Präsentieren"). Pfeiltasten, Leertaste oder Klick blättern, `F` schaltet Vollbild, `P` öffnet die Presenter-View in einem zweiten Fenster (aktuelle Folie, nächste Folie, Notizen, Uhr).
+`deck.html` öffnen (oder in der Oberfläche „Präsentieren"). Pfeiltasten, Leertaste oder Klick blättern, `F` schaltet Vollbild, `P` öffnet die Presenter-View in einem zweiten Fenster (aktuelle Folie, nächste Folie, Notizen, Uhr).
 
 ## Konfiguration (`config.yaml`)
 
@@ -115,7 +114,7 @@ lib/export.ts               PDF, PPTX (Stufe 1: Bild je Folie plus Notizen); Sch
 lib/images.ts               Bild-Provider
 lib/pipeline/               llm.ts (Ollama), plan.ts (Planungstabelle), steps.ts (LLM-Schritte), run.ts (Ablauf)
 scripts/                    generate.ts, render.ts, illustrations.ts, images-setup.ts
-app/v2, app/api/v2          Vorschau, Editor, Exporte
+app/page.tsx, app/api       Vorschau, Editor, Exporte
 ```
 
 ## Neuen Folientyp hinzufügen
@@ -140,10 +139,6 @@ Die vier häufigsten Kategorien eines Decks behalten deckweit ihre Farbe. Wären
 npm test          # Schemas, Templates (Render + Lint je Typ und Theme), Pipeline mit nachgebildetem Modell, Exporte, Bilder
 npm run check     # Typecheck, Tests, Build
 ```
-
-## Alter Generator
-
-Der ursprüngliche Generator (ein Modellaufruf, native PowerPoint-Folien) bleibt unter `/` erreichbar, bis der neue abgenommen ist: `app/page.tsx`, `app/api/generate`, `app/api/export`, `lib/agent.ts`, `lib/schema.ts`, `lib/pptx.ts`. Einrichtung dazu in [SETUP.md](SETUP.md).
 
 ## Grenzen
 

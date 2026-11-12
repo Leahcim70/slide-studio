@@ -7,12 +7,12 @@ import { themeNames, type ThemeName } from "@/lib/deck/theme";
 import { boundedRequest, HttpError, requireLocal } from "@/lib/http";
 import type { Chat } from "@/lib/pipeline/llm";
 
-// Shared by the /api/v2 routes: where runs live, how names are validated, and the generation stream.
+// Shared by the /api routes: where runs live, how names are validated, and the generation stream.
 // Renderer, QA, exports and pipeline (see engine.ts) are loaded unbundled: a plain Node require through tsx, resolved from the project root.
 // process.getBuiltinModule keeps createRequire out of the bundlers' sight (webpack tries to rewrite an imported createRequire and breaks it).
 type Engine = typeof import("./engine");
 const root = path.join(process.cwd(), "package.json");
-export const engine = (): Engine => process.getBuiltinModule("node:module").createRequire(root)("tsx/cjs/api").require(path.join(process.cwd(), "app/api/v2/engine.ts"), root);
+export const engine = (): Engine => process.getBuiltinModule("node:module").createRequire(root)("tsx/cjs/api").require(path.join(process.cwd(), "app/api/engine.ts"), root);
 const outputDir = path.join(process.cwd(), "output");
 // No dots, no slashes: a run name can never point outside output/.
 export const runSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);

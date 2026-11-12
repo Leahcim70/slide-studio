@@ -1,161 +1,256 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { checkSlide, colorFor, demoDeck, fmt, slideSchema, slideTypes, typeLabels, type Deck, type Slide, type SlideType, type Source } from "@/lib/schema";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { de } from "zod/locales";
+import { slideSchema, type Deck } from "@/lib/deck/schema";
+import { themeNames, type ThemeName } from "@/lib/deck/theme";
+import type { Issue } from "@/lib/qa";
+import "./studio.css";
 
-// Chart data is edited as JSON: one generic editor instead of nine type-specific forms.
-const dataFields = {unit: true, periods: true, categories: true, hero: true, highlight: true, compare: true, cards: true, timeline: true, bullets: true} as const;
-const dataSchema = slideSchema.pick(dataFields);
-function DataEditor({slide, onChange}: {slide: Slide; onChange: (patch: Partial<Slide>) => void}) {
-  const [text, setText] = useState(() => JSON.stringify(dataSchema.parse(slide), null, 2));
-  const [error, setError] = useState("");
-  return <>
-    <textarea className="mono" rows={14} value={text} onChange={e => setText(e.target.value)} onBlur={() => {
-      try { onChange(dataSchema.parse(JSON.parse(text))); setError(""); }
-      catch (e) { setError(e instanceof SyntaxError ? `Kein gültiges JSON: ${e.message}` : "Daten passen nicht zum Schema (Feldnamen, Zahlen, Längen prüfen)."); }
-    }}/>
-    {error && <p className="error">{error}</p>}
-  </>;
-}
-// Schematic preview: the numbers and colours that end up on the slide.
-function Preview({slide}: {slide: Slide}) {
-  const chips = [
-    ...slide.categories.map((c, i) => ({key: `c${i}`, color: colorFor(c.label, i), text: `${c.label} ${c.values.map(fmt).join(" → ")}${slide.unit ? " " + slide.unit : ""}`})),
-    ...[slide.hero.value, slide.highlight.value, ...slide.cards.map(c => c.value)].filter(Boolean).map((v, i) => ({key: `v${i}`, color: "3B2FA0", text: v})),
-    ...slide.bullets.filter(Boolean).map((b, i) => ({key: `b${i}`, color: "5A6488", text: b})),
-  ];
-  return <div className="chips">{chips.map(c => <span key={c.key} className="chip" style={{borderColor: `#${c.color}`}}>{c.text}</span>)}</div>;
-}
+type Run = {name: string; themes: ThemeName[]; created: number};
+type Doc = {run: string; theme: ThemeName; deck: Deck};
+type View = {styles: string; slides: string[]};
+const byLabel: Record<string, string> = {lint: "Lint", vision: "Sichtprüfung", images: "Bilder", spec: "Spec"};
+const zodDe = de().localeError;
 
-type Status = {online: boolean; models: {name: string; runner: string}[]; defaultModel: string; research: boolean};
-export default function Home() {
-  const [model, setModel] = useState("llama3.2:3b");
-  const [status, setStatus] = useState<Status>();
-  const [deck, setDeckState] = useState<Deck | null>(null);
-  const [deckVersion, setDeckVersion] = useState(0); // remounts the JSON editors when a new deck arrives
-  const setDeck = (next: Deck | null) => { setDeckState(next); setDeckVersion(v => v + 1); };
-  const [sources, setSources] = useState<Source[]>([]);
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [steps, setSteps] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [error, setError] = useState("");
-  const [research, setResearch] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
-  const [progress, setProgress] = useState("");
-  const [elapsed, setElapsed] = useState(0);
-  const [lastSignal, setLastSignal] = useState(0);
-  const activeRequest = useRef<AbortController | null>(null);
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init), data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error ?? `Der Server meldet HTTP ${response.status}.`);
+  return data;
+}
+const send = <T,>(url: string, body: unknown, method = "POST", signal?: AbortSignal) => api<T>(url, {method, signal, headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+
+// Where a finding is drawn: lint names the data-qa element; chart labels mark the chart; everything else the slide.
+const markOf = (i: Issue) => i.by !== "lint" || /^(body|slide|notes)$/.test(i.element) ? ".slide" : i.element.startsWith("chart:") ? ".chart" : `[data-qa=${JSON.stringify(i.element)}]`;
+
+/** One slide as live HTML in its own document: always 1920×1080, only scaled. The document is loaded once per theme; slide changes swap the body. */
+function Frame({css, html, width, marks = ""}: {css: string; html: string; width: number; marks?: string}) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [loaded, setLoaded] = useState(0);
+  const page = useMemo(() => `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>${css}html,body{overflow:hidden;background:#000}.qa-mark{outline:6px solid #ff3d67!important;outline-offset:6px;border-radius:6px}.slide.qa-mark{outline-offset:-6px;border-radius:0}</style></head><body></body></html>`, [css]);
   useEffect(() => {
-    if (!busy) return;
-    const start = Date.now(); setElapsed(0);
-    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, [busy]);
-  async function refresh() {
-    try { const r = await fetch("/api/status"); const data = await r.json(); if (!r.ok) throw new Error(data.error); setStatus(data); }
-    catch { setError("Serverstatus konnte nicht geladen werden."); }
+    const body = ref.current?.contentDocument?.body;
+    if (!loaded || !body) return;
+    body.innerHTML = html;
+    for (const selector of marks ? marks.split("\n") : []) {
+      const found = body.querySelectorAll(selector);
+      (found.length ? found : body.querySelectorAll(".slide")).forEach(el => el.classList.add("qa-mark"));
+    }
+  }, [loaded, html, marks]);
+  return <div className="frame" style={{width, height: width * 9 / 16}}>
+    <iframe ref={ref} srcDoc={page} onLoad={() => setLoaded(n => n + 1)} tabIndex={-1} title="Folie" style={{transform: `scale(${width / 1920})`}}/>
+  </div>;
+}
+
+export default function Studio() {
+  const [runs, setRuns] = useState<Run[]>();
+  const [target, setTarget] = useState<{run: string; theme: ThemeName}>();
+  const [doc, setDoc] = useState<Doc>();
+  const [view, setView] = useState<View>();
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [index, setIndex] = useState(0);
+  const [text, setText] = useState("");
+  const [invalid, setInvalid] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [working, setWorking] = useState("");
+  const [note, setNote] = useState<{text: string; bad?: boolean}>();
+  const [stageWidth, setStageWidth] = useState(960);
+  const stage = useRef<HTMLDivElement>(null);
+  // Neue Präsentation
+  const dialog = useRef<HTMLDialogElement>(null), request = useRef<AbortController>(null);
+  const [input, setInput] = useState("");
+  const [title, setTitle] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [genTheme, setGenTheme] = useState<"all" | ThemeName>("all");
+  const [progress, setProgress] = useState<string[]>([]);
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState("");
+
+  const fail = (error: unknown) => setNote({text: error instanceof Error ? error.message : "Unbekannter Fehler.", bad: true});
+  const show = (deck: Deck, i: number) => { setIndex(i); setText(JSON.stringify(deck.slides[i], null, 2)); setInvalid(""); };
+  const pick = (run: Run, theme?: ThemeName) => {
+    if (dirty && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+    setTarget({run: run.name, theme: theme && run.themes.includes(theme) ? theme : run.themes[0]});
+  };
+  async function loadRuns(select?: string) {
+    const {runs: found} = await api<{runs: Run[]}>("/api/runs");
+    setRuns(found);
+    const run = found.find(r => r.name === (select ?? target?.run)) ?? found[0];
+    if (run && (select || !target)) setTarget({run: run.name, theme: target && run.themes.includes(target.theme) ? target.theme : run.themes[0]});
   }
-  useEffect(() => { void refresh(); }, []);
-  useEffect(() => { if (status) setModel(current => status.models.some(m => m.name === current) ? current : status.defaultModel); }, [status]);
-  async function generate(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setProgress("Briefing und Dateien werden übertragen …"); setLastSignal(Date.now());
-    const controller = new AbortController(); activeRequest.current = controller;
-    const form = new FormData(event.currentTarget);
-    form.set("model", model); form.set("research", String(research));
-    files.forEach(file => form.append("files", file));
+  useEffect(() => { loadRuns().catch(fail); }, []);
+  useEffect(() => {
+    if (!target) return;
+    let stale = false;
+    api<{deck: Deck; issues: Issue[]}>(`/api/deck?run=${target.run}&theme=${target.theme}`).then(({deck, issues: found}) => {
+      if (stale) return;
+      setDoc({...target, deck}); setIssues(found); setDirty(false); setNote(undefined);
+      show(deck, Math.min(index, deck.slides.length - 1));
+    }).catch(fail);
+    return () => { stale = true; };
+  }, [target]);
+  // Re-render: at once after loading, debounced while typing.
+  useEffect(() => {
+    if (!doc) return;
+    const abort = new AbortController();
+    const timer = setTimeout(() => send<View>("/api/render", {deck: doc.deck, theme: doc.theme, run: doc.run}, "POST", abort.signal).then(setView).catch(e => abort.signal.aborted || fail(e)), dirty ? 250 : 0);
+    return () => { clearTimeout(timer); abort.abort(); };
+  }, [doc]);
+  useEffect(() => {
+    if (!stage.current) return;
+    const fit = new ResizeObserver(([entry]) => setStageWidth(Math.max(320, Math.floor(Math.min(entry.contentRect.width, entry.contentRect.height * 16 / 9)))));
+    fit.observe(stage.current);
+    return () => fit.disconnect();
+  }, [!view]);
+
+  function edit(value: string) {
+    setText(value);
+    let json: unknown;
+    try { json = JSON.parse(value); } catch (error) { return setInvalid(`Kein gültiges JSON: ${(error as Error).message}`); }
+    const parsed = slideSchema.safeParse(json, {error: zodDe});
+    if (!parsed.success) return setInvalid(parsed.error.issues.map(i => `${i.path.join(".") || "Folie"}: ${i.message}`).join("\n"));
+    setInvalid(""); setDirty(true);
+    setDoc(d => d && {...d, deck: {slides: d.deck.slides.map((slide, k) => k === index ? parsed.data : slide)}});
+  }
+  async function act(label: string, job: () => Promise<void>) {
+    setWorking(label); setNote(undefined);
+    try { await job(); } catch (error) { fail(error); } finally { setWorking(""); }
+  }
+  async function save() {
+    if (!doc) return;
+    await send("/api/deck", doc, "PUT");
+    setDirty(false); setNote({text: "Gespeichert."});
+  }
+  const lint = () => act("lint", async () => {
+    if (!doc) return;
+    const found = await send<Issue[]>("/api/lint", {deck: doc.deck, theme: doc.theme});
+    setIssues(found); setNote({text: found.length ? `Lint: ${found.length} ${found.length === 1 ? "Befund" : "Befunde"}.` : "Lint: keine Befunde."});
+  });
+  // Player and exports are rendered from the saved deck, so unsaved edits are written first.
+  const output = (kind: "player" | "pdf" | "pptx" | "html") => act(kind, async () => {
+    if (!doc) return;
+    if (dirty) await save();
+    const query = `run=${doc.run}&theme=${doc.theme}`;
+    if (kind === "player") window.open(`/api/player?${query}`, "_blank");
+    else location.href = `/api/export?${query}&format=${kind}`;
+  });
+
+  async function generate() {
+    const abort = new AbortController(), t0 = Date.now();
+    request.current = abort; setGenerating(true); setGenError(""); setProgress([]);
+    const say = (line: string) => setProgress(lines => [...lines, `${String(Math.round((Date.now() - t0) / 1000)).padStart(4)} s  ${line}`]);
     try {
-      const response = await fetch("/api/generate", {method: "POST", body: form, signal: controller.signal});
-      if (!response.ok) throw new Error((await response.json()).error);
-      if (!response.body) throw new Error("Keine Antwort vom Server.");
-      const reader = response.body.getReader(); const decoder = new TextDecoder(); let pending = ""; let received = false;
-      while (true) {
-        const {done, value} = await reader.read(); if (done) break;
-        pending += decoder.decode(value, {stream: true});
-        const lines = pending.split("\n"); pending = lines.pop() || "";
+      const response = await fetch("/api/generate", {method: "POST", signal: abort.signal, headers: {"Content-Type": "application/json"}, body: JSON.stringify({input, theme: genTheme, title, instructions})});
+      if (!response.ok || !response.body) throw new Error((await response.json().catch(() => ({}))).error ?? `Der Server meldet HTTP ${response.status}.`);
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let run = "";
+      for (let pending = ""; ;) {
+        const {done, value} = await reader.read();
+        const lines = (pending + (value ?? "")).split("\n");
+        pending = done ? "" : lines.pop() ?? "";
         for (const line of lines) {
           if (!line.trim()) continue;
-          const data = JSON.parse(line); setLastSignal(Date.now());
-          if (data.type === "error") throw new Error(data.error);
-          if (data.type === "progress") setProgress(data.message);
-          if (data.type === "result") {setDeck(data.deck); setSources(data.sources); setWarnings(data.warnings); setSteps(data.steps); received = true; setProgress("Entwurf fertig. Du kannst die Folien jetzt bearbeiten.");}
+          const event = JSON.parse(line);
+          if (event.type === "progress") say(`${event.step} · ${event.message}`);
+          if (event.type === "error") throw new Error(event.error);
+          if (event.type === "result") run = event.run;
         }
+        if (done) break;
       }
-      if (!received) throw new Error("Verbindung unterbrochen. Bitte erneut versuchen.");
-    } catch (e) { if (controller.signal.aborted) setProgress("Erstellung abgebrochen. Dein bisheriger Entwurf bleibt erhalten."); else {setProgress("Erstellung fehlgeschlagen."); setError(e instanceof Error ? e.message : "Erstellung fehlgeschlagen.");} }
-    finally {setBusy(false); activeRequest.current = null;}
+      if (!run) throw new Error("Die Verbindung wurde beendet, bevor ein Ergebnis kam.");
+      say(`Fertig: ${run}`); setDirty(false);
+      await loadRuns(run);
+      dialog.current?.close();
+    } catch (error) {
+      if (abort.signal.aborted) say("Abgebrochen."); else setGenError(error instanceof Error ? error.message : "Erstellung fehlgeschlagen.");
+    } finally { setGenerating(false); }
   }
-  function updateSlide(index: number, patch: Partial<Slide>) {
-    setDeckState(current => current && ({...current, slides: current.slides.map((slide, i) => i === index ? {...slide, ...patch} : slide)}));
+  async function addFiles(files: FileList | null) {
+    const texts = await Promise.all([...files ?? []].map(file => file.text()));
+    if (texts.length) setInput(current => [current.trim(), ...texts].filter(Boolean).join("\n\n"));
   }
-  const updateDeck = (patch: Partial<Deck>) => setDeckState(current => current && ({...current, ...patch}));
-  async function download() {
-    if (!deck) return;
-    setExporting(true); setError("");
-    try {
-      const response = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({deck, sources})});
-      if (!response.ok) throw new Error((await response.json()).error);
-      const url = URL.createObjectURL(await response.blob());
-      const a = document.createElement("a"); a.href = url; a.download = "slide-studio.pptx"; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    } catch (e) {setError(e instanceof Error ? e.message : "Export fehlgeschlagen.");}
-    finally {setExporting(false);}
-  }
-  return <main>
-    <header className="topbar"><a className="brand" href="/" aria-label="Slide Studio Startseite"><span className="brand-icon">s.</span> slide studio<span className="tag">LOCAL</span></a><span className="top-note">Deine Ideen. Dein Mac. · <a href="/v2">Neuer Generator (v2)</a></span></header>
-    <section className="hero"><p className="eyebrow">VON DER ERSTEN IDEE ZUR LETZTEN FOLIE</p><h1>Gedanken sortieren.<br/><span>Geschichten erzählen.</span></h1><p>Dein lokales Studio für klare Präsentationen.<br/>Briefing rein. Gemeinsam verfeinern. PowerPoint raus.</p></section>
-    <div className="workspace">
-      <aside className="panel">
-        <div className="section-heading"><span className="step">01</span><h2>Das Briefing</h2></div>
-        <form onSubmit={generate}>
-          <label htmlFor="brief">Was möchtest du erzählen?</label>
-          <textarea id="brief" name="brief" required minLength={10} maxLength={12000} rows={6} placeholder="Zum Beispiel: Eine Präsentation für unser Team über den Nutzen lokaler KI. Ziel: drei konkrete Einsatzmöglichkeiten vereinbaren. Sachlich, verständlich, mit einem klaren nächsten Schritt."/>
-          <label htmlFor="model">Lokales Modell · Ollama inklusive MLX</label><select id="model" value={model} onChange={e => setModel(e.target.value)} required>{!status?.models.some(m => m.name === model) && <option value={model}>{model}</option>}{status?.models.map(m => <option key={m.name} value={m.name}>{m.name} · {m.runner.toUpperCase()}</option>)}</select>
-          <div className="server-state"><span className={`dot ${status?.online ? "online" : ""}`}/>{!status ? "Verbindung wird geprüft …" : status.online ? "Ollama erreichbar" : "Ollama nicht erreichbar"}<button type="button" className="text-button" onClick={refresh}>Prüfen</button></div>
-          <label htmlFor="count">Inhaltsfolien</label><input id="count" name="count" type="number" min={3} max={12} defaultValue={5} required/>
-          <label htmlFor="files">Material hinzufügen <span className="optional">optional</span></label>
-          <div className="upload"><input id="files" type="file" multiple accept=".txt,.md,.csv,.json,.pdf" onChange={e => setFiles(Array.from(e.target.files || []))}/><p>TXT, Markdown, CSV, JSON oder PDF<br/>Bis zu 5 Dateien · je 5 MB · PDF ohne OCR</p></div>
-          {files.length > 0 && <p className="hint">{files.map(f => f.name).join(" · ")}</p>}
-          <label className="checkbox"><input type="checkbox" checked={research} onChange={e => setResearch(e.target.checked)}/>Webrecherche ergänzen</label>
-          {research && <div className="research"><label htmlFor="query">Suchbegriff für Brave Search</label><input id="query" name="query" required maxLength={500} placeholder="z. B. lokale KI Unternehmen Beispiele"/><p className="hint">Nur dieser Suchbegriff wird an Brave gesendet. Dokumente bleiben lokal. {status && !status.research && "API-Schlüssel fehlt: siehe SETUP.md."}</p></div>}
-          <button className="primary" disabled={busy || (research && !status?.research)} type="submit">{busy ? "Entwurf wird erstellt …" : "Präsentation entwerfen"}<span aria-hidden="true">↗</span></button>
-          <div className="progress-box" aria-live="polite" aria-atomic="true">{progress && <p>{busy && <span className="spinner" aria-hidden="true"/>}{progress}</p>}</div>
-          {busy && <div className="progress-controls"><span>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} vergangen{Date.now() - lastSignal > 20000 ? " · Warte auf Servermeldung" : " · Verbindung aktiv"}</span><button type="button" className="secondary" onClick={() => activeRequest.current?.abort()}>Abbrechen</button></div>}
-          <p className="hint">Titel- und Quellenfolien kommen zusätzlich dazu. Je nach Modell kann die Erstellung einige Minuten dauern.</p>
-        </form>
-      </aside>
-      <section className="output" aria-busy={busy}>
-        <div className="output-heading"><div className="section-heading"><span className="step">02</span><h2>Dein Entwurf</h2></div><button className="secondary" type="button" onClick={() => {setDeck(structuredClone(demoDeck)); setSources([]); setSteps(["Demobeispiel geladen · kein Modellaufruf"]); setWarnings([]); setError("");}} disabled={busy}>Demo laden</button></div>
-        {error && <div className="error" role="alert">{error}</div>}
-        {busy && <div className="notice">Der lokale Agent arbeitet. Du kannst den bisherigen Entwurf weiterhin ansehen und exportieren. Der neue Entwurf ersetzt ihn nach Abschluss.</div>}
-        {!deck ? <div className="empty"><div className="mock-slide"><span>DEINE NÄCHSTE GUTE IDEE</span><strong>Hier beginnt<br/>deine Geschichte.</strong><div className="mock-line"/><small>01 — Ein klarer Gedanke pro Folie</small></div><h3>Platz für deine Perspektive.</h3><p>Starte mit einem Briefing oder lade die Demo.<br/>Hier kannst du anschließend alle Folientexte bearbeiten.</p></div> : <>
-          <div className="deck-cover"><span className="eyebrow">DEIN FOLIENSATZ · {deck.slides.length} INHALTSFOLIEN</span><label htmlFor="deck-title" className="sr-only">Präsentationstitel</label><input id="deck-title" className="deck-title" value={deck.title} maxLength={120} onChange={e => updateDeck({title: e.target.value})}/><label htmlFor="subtitle" className="sr-only">Untertitel</label><textarea id="subtitle" value={deck.subtitle} maxLength={200} rows={2} onChange={e => updateDeck({subtitle: e.target.value})}/>
-            <details><summary>Titel- und Quellenfolie</summary>
-              <label htmlFor="topics" className="hint">Themen-Pills · durch Komma getrennt</label><input id="topics" value={deck.topics.join(", ")} onChange={e => updateDeck({topics: e.target.value.split(",").map(t => t.trim()).slice(0, 3)})}/>
-              <label htmlFor="method" className="hint">Methodik</label><textarea id="method" rows={4} maxLength={800} value={deck.method} onChange={e => updateDeck({method: e.target.value})}/>
-              <label htmlFor="references" className="hint">Quellen · eine pro Zeile</label><textarea id="references" rows={5} value={deck.references.join("\n")} onChange={e => updateDeck({references: e.target.value.split("\n").slice(0, 20)})}/>
-            </details></div>
-          <div className="deck-actions"><p>Texte anklicken und verfeinern.</p><button className="secondary" type="button" disabled={exporting} onClick={download}>{exporting ? "Export läuft …" : "PowerPoint exportieren ↓"}</button></div>
-          {warnings.map(w => <p className="notice" key={w}>{w}</p>)}
-          <div className="slides">{deck.slides.map((slide, index) => {
-            const check = checkSlide(slide, deck.slides[index - 1]);
-            return <article className="slide-card" key={`${deckVersion}-${index}`}>
-              <div className="slide-topline"><span>FOLIE {String(index + 1).padStart(2, "0")}{slide.sourceIds.length ? ` · ${slide.sourceIds.join(" · ")}` : ""}</span>
-                <label className="sr-only" htmlFor={`type-${index}`}>Visualisierung Folie {index + 1}</label><select id={`type-${index}`} className="type-select" value={slide.type} onChange={e => updateSlide(index, {type: e.target.value as SlideType})}>{slideTypes.map(t => <option key={t} value={t}>{typeLabels[t]}</option>)}</select></div>
-              <label className="sr-only" htmlFor={`eyebrow-${index}`}>Eyebrow Folie {index + 1}</label><input id={`eyebrow-${index}`} className="slide-eyebrow" maxLength={40} value={slide.eyebrow} onChange={e => updateSlide(index, {eyebrow: e.target.value})}/>
-              <label className="sr-only" htmlFor={`title-${index}`}>Titel Folie {index + 1}</label><input id={`title-${index}`} className="slide-title" maxLength={100} value={slide.title} onChange={e => updateSlide(index, {title: e.target.value})}/>
-              <Preview slide={slide}/>
-              <details><summary>Diagrammdaten (JSON)</summary><DataEditor slide={slide} onChange={patch => updateSlide(index, patch)}/></details>
-              <label htmlFor={`source-${index}`} className="hint">Quellenzeile</label><input id={`source-${index}`} maxLength={220} value={slide.sourceLine} onChange={e => updateSlide(index, {sourceLine: e.target.value})}/>
-              <details><summary>Sprechernotizen</summary><label htmlFor={`notes-${index}`} className="sr-only">Notizen Folie {index + 1}</label><textarea id={`notes-${index}`} rows={5} maxLength={3000} value={slide.notes} onChange={e => updateSlide(index, {notes: e.target.value})}/></details>
-              {[...check.errors.map(e => ({e, bad: true})), ...check.warnings.map(e => ({e, bad: false}))].map(({e, bad}) => <p key={e} className={bad ? "check bad" : "check"}>{bad ? "✕" : "!"} {e}</p>)}
-            </article>;
-          })}</div>
-          {sources.length > 0 && <div className="source-list"><h3>Quellen & Material</h3>{sources.map(s => <p key={s.id}>[{s.id}] {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> : s.title}</p>)}</div>}
-          <details className="agent-log"><summary>Arbeitsschritte des Agenten</summary><ol>{steps.map((s, i) => <li key={i}>{s}</li>)}</ol></details>
-          <p className="hint">Schematische Vorschau. Inhalte und finales Layout vor dem Präsentieren in PowerPoint prüfen. Entwürfe werden nicht dauerhaft gespeichert.</p>
-        </>}
+
+  const slide = doc?.deck.slides[index], ids = new Set(doc?.deck.slides.map(s => s.id));
+  const count = (id: string) => issues.filter(i => i.slideId === id).length;
+  // Findings of this slide first, then findings that belong to no slide (planning warnings for the whole deck).
+  const listed = issues.filter(i => i.slideId === slide?.id), general = issues.filter(i => !ids.has(i.slideId));
+  const run = runs?.find(r => r.name === target?.run);
+  return <div className="v2">
+    <header className="bar">
+      <span className="mark">slide studio</span>
+      {runs?.length ? <>
+        <select aria-label="Lauf" value={target?.run ?? ""} onChange={e => pick(runs.find(r => r.name === e.target.value)!, target?.theme)}>
+          {runs.map(r => <option key={r.name} value={r.name}>{r.name}</option>)}
+        </select>
+        <div className="seg" role="group" aria-label="Theme">
+          {run?.themes.map(t => <button key={t} aria-pressed={t === target?.theme} onClick={() => t !== target?.theme && pick(run, t)}>{t}</button>)}
+        </div>
+      </> : null}
+      <span className={note?.bad ? "note bad" : "note"} role="status">{note?.text ?? (dirty ? "Ungespeicherte Änderungen" : "")}</span>
+      <button className="btn" disabled={!doc || !!working} onClick={lint}>{working === "lint" ? "Prüft …" : "Lint prüfen"}</button>
+      <button className="btn" disabled={!doc || !dirty || !!invalid || !!working} onClick={() => act("save", save)}>Speichern</button>
+      <i className="rule"/>
+      <button className="btn" disabled={!doc || !!working} onClick={() => output("player")} title="Im Player: P öffnet die Referentenansicht, F Vollbild">Präsentieren</button>
+      {(["pdf", "pptx", "html"] as const).map(kind => <button key={kind} className="btn" disabled={!doc || !!working} onClick={() => output(kind)}>{working === kind ? "…" : kind.toUpperCase()}</button>)}
+      <i className="rule"/>
+      <button className="btn accent" onClick={() => dialog.current?.showModal()}>{generating ? "Erstellung läuft …" : "Neue Präsentation"}</button>
+    </header>
+
+    {doc && view && slide ? <>
+      <nav className="thumbs" aria-label="Folien">
+        {doc.deck.slides.map((s, i) => view.slides[i] === undefined ? null : <button key={i} className="thumb" aria-current={i === index} ref={el => { if (el && i === index) el.scrollIntoView({block: "nearest"}); }} onClick={() => show(doc.deck, i)} title={s.title}>
+          <span>{i + 1}</span>
+          <Frame css={view.styles} html={view.slides[i]} width={164}/>
+          {count(s.id) > 0 && <em title={`${count(s.id)} QA-Befunde`}>{count(s.id)}</em>}
+        </button>)}
+      </nav>
+      <section className="stage">
+        <div className="fit" ref={stage}><Frame css={view.styles} html={view.slides[index] ?? ""} width={stageWidth} marks={listed.map(markOf).join("\n")}/></div>
+        <div className="pager">
+          <button className="btn" disabled={index === 0} onClick={() => show(doc.deck, index - 1)} aria-label="Vorherige Folie">‹</button>
+          <span>{index + 1} / {doc.deck.slides.length}</span>
+          <button className="btn" disabled={index === doc.deck.slides.length - 1} onClick={() => show(doc.deck, index + 1)} aria-label="Nächste Folie">›</button>
+          <span className="dim">{slide.id} · {slide.type} · Variante {slide.variant}</span>
+        </div>
       </section>
-    </div>
-    <footer>SLIDE STUDIO <span>Lokale Modelle · Editierbare Folien · Deine Kontrolle</span></footer>
-  </main>;
+      <aside className="side">
+        <h2>QA-Befunde <span className="dim">{issues.length ? `${issues.length} im Deck` : "keine im Deck"}</span></h2>
+        <ul className="findings">
+          {[...listed, ...general].map((i, k) => <li key={k} className={i.by === "lint" ? "lint" : ""}>
+            <p><b>{byLabel[i.by ?? ""] ?? "Hinweis"}</b> {i.rule} · <code>{ids.has(i.slideId) ? i.element : "Deck"}</code></p>
+            {i.message}
+          </li>)}
+          {!listed.length && !general.length && <li className="none">Keine Befunde auf dieser Folie.</li>}
+        </ul>
+        <h2>Spezifikation <span className="dim">JSON · wird beim Tippen neu gerendert</span></h2>
+        <textarea className={invalid ? "spec invalid" : "spec"} spellCheck={false} aria-label="Folien-Spezifikation als JSON" value={text} onChange={e => edit(e.target.value)}/>
+        {invalid && <pre className="problem" role="alert">{invalid}{"\n"}Die Vorschau zeigt den letzten gültigen Stand.</pre>}
+      </aside>
+    </> : <p className="blank">{runs && !runs.length ? "Noch keine Präsentation in output/. Mit „Neue Präsentation“ entsteht die erste." : note?.bad ? "" : "Lädt …"}</p>}
+
+    <dialog ref={dialog} className="create">
+      <h2>Neue Präsentation</h2>
+      <label htmlFor="v2-title">Titel</label>
+      <input id="v2-title" type="text" maxLength={120} value={title} onChange={e => setTitle(e.target.value)} disabled={generating} placeholder="Optional – unter diesem Namen steht die Präsentation in der Liste."/>
+      <label htmlFor="v2-instructions">Anweisungen</label>
+      <textarea id="v2-instructions" className="brief" maxLength={4000} value={instructions} onChange={e => setInstructions(e.target.value)} disabled={generating} placeholder="Optional – Zielgruppe, Schwerpunkt, Ton, Umfang. Gilt für die ganze Präsentation."/>
+      <label htmlFor="v2-input">Rohdaten</label>
+      <textarea id="v2-input" value={input} onChange={e => setInput(e.target.value)} disabled={generating} placeholder="Zahlen, Notizen, Quellen – als Text oder Markdown einfügen."/>
+      <div className="row">
+        <label className="btn file">Dateien hinzufügen (.md, .txt)<input type="file" accept=".md,.txt,text/markdown,text/plain" multiple disabled={generating} onChange={e => { void addFiles(e.target.files); e.target.value = ""; }}/></label>
+        <span className="dim grow">{input.length ? `${input.length.toLocaleString("de-DE")} Zeichen` : ""}</span>
+        <label htmlFor="v2-theme">Theme</label>
+        <select id="v2-theme" value={genTheme} onChange={e => setGenTheme(e.target.value as "all" | ThemeName)} disabled={generating}>
+          <option value="all">alle</option>
+          {themeNames.map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
+      {progress.length > 0 && <pre className="log" aria-live="polite" ref={el => { if (el) el.scrollTop = el.scrollHeight; }}>{progress.join("\n")}</pre>}
+      {genError && <pre className="problem" role="alert">{genError}</pre>}
+      <div className="row end">
+        <span className="dim">{generating ? "Läuft lokal über Ollama – das dauert einige Minuten." : "Die Daten bleiben auf diesem Rechner."}</span>
+        {generating ? <button className="btn" onClick={() => request.current?.abort()}>Abbrechen</button> : <button className="btn" onClick={() => dialog.current?.close()}>Schließen</button>}
+        <button className="btn accent" disabled={generating || !input.trim()} onClick={generate}>{generating ? "Erstellt …" : "Erstellen"}</button>
+      </div>
+    </dialog>
+  </div>;
 }

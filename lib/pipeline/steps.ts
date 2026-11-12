@@ -5,7 +5,7 @@ import type { Config } from "../config";
 import { deckSchema, ICONS, ILLUSTRATIONS, slideSchemas, slideTypes, type Deck, type Slide, type SlideType } from "../deck/schema";
 import type { Issue } from "../qa";
 import { structured, type Chat } from "./llm";
-import { checkPlan, countText, planSchema, reviewSchema, slideCount, type Plan, type Review } from "./plan";
+import { checkPlan, countQuestions, countText, planSchema, reviewSchema, slideCount, type Plan, type Question, type Review } from "./plan";
 
 // The LLM steps of the pipeline. Each is a plain function of its inputs and a Chat, so it can be tested with a fake model.
 // System prompts live in prompts/*.md; the few-shot examples in prompts/examples are appended here.
@@ -16,6 +16,18 @@ const sets = ["a", "b"];
 const planOnly = (p: Plan) => ({keyMessages: p.keyMessages, slides: p.slides});
 const renumber = <T extends Plan>(p: T): T => ({...p, slides: p.slides.map((r, i) => ({...r, nr: i + 1}))});
 type Progress = (message: string) => void;
+
+// --- 0 CLARIFY: questions to the user before the run ----------------------------------------------------------
+const questionsSchema = z.object({questions: z.array(z.object({question: z.string().min(1).max(200), options: z.array(z.string().min(1).max(120)).min(2).max(4)})).max(3)});
+/** The slide count is asked by code; whatever else is unclear in the instructions, by the model. Without instructions there is nothing to be unclear. */
+export async function clarify(input: string, instructions: string, chat: Chat, config: Config): Promise<Question[]> {
+  const fixed = countQuestions(instructions, input);
+  if (!instructions.trim()) return fixed;
+  try {
+    const {value} = await structured(chat, "clarify", {system: prompt("clarify"), user: `## Vorgaben des Auftraggebers\n${instructions.trim()}\n\n## Rohdaten (Anfang)\n${input.slice(0, 6000)}\n\nWelche Rückfragen sind nötig?`}, questionsSchema, config.steps.clarify.retries);
+    return [...fixed, ...value.questions.filter(q => !/folien|slides/i.test(q.question))];
+  } catch { return fixed; } // a failed question round must not block the run
+}
 
 // --- 1 STORYLINE: raw data → key messages + planning table ------------------------------------------------
 // General instructions from the user (audience, tone, focus). They steer the content steps; numbers still come from the raw data only.
@@ -208,4 +220,19 @@ export async function fix(deck: Deck, issues: Issue[], chat: Chat, config: Confi
     } catch { slides.push(slide); }
   }
   return {deck: {slides}, changed};
+}
+
+// --- CHAT: one slide, rewritten to the user's wish ----------------------------------------------------------
+/**
+ * "Typ bars" in the message switches the slide type; otherwise the type stays. Numbers may come from the raw data,
+ * the old slide or the message itself (the user may correct a figure). Warnings are checks the answer still fails.
+ */
+export async function revise(slide: Slide, message: string, input: string, found: {rule: string; element: string; message: string}[], chat: Chat, config: Config): Promise<{slide: Slide; warnings: string[]}> {
+  const named = /\btyp\s+["„“`]?([a-z]+)/i.exec(message)?.[1].toLowerCase() as SlideType | undefined;
+  const type = named && slideTypes.includes(named) && !fixedTypes.includes(named) && !fixedTypes.includes(slide.type) ? named : slide.type;
+  const known = knownNumbers(`${input}\n${JSON.stringify(slide)}\n${message}`);
+  const user = `## Rohdaten\n${input || "(für diesen Lauf nicht gespeichert)"}\n\n## Spezifikation\n${JSON.stringify(slide)}\n\n## Befunde der Qualitätsprüfung\n${JSON.stringify(found)}\n\n## Wunsch des Nutzers\n${message}\n\nGib die vollständige Spezifikation vom Typ "${type}" zurück.`;
+  const {value, warnings} = await structured(chat, "fix", {system: `${prompt("chat")}\n\n${specSystem(type)}`, user}, slideSchemas[type] as z.ZodType<Slide>, config.steps.fix.retries, v => checkSlide(v, known));
+  // ponytail: the eyebrow keeps its number and wording; change it in the JSON editor if needed.
+  return {slide: german({...value, id: slide.id, type, eyebrow: slide.eyebrow} as Slide), warnings};
 }

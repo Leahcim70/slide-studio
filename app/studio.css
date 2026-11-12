@@ -60,11 +60,11 @@ body{margin:0}
 .v2 .blank{grid-column:1/-1;place-self:center;color:var(--dim);margin:0}
 
 .v2 .create{width:min(720px,calc(100vw - 48px));padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);box-shadow:0 30px 80px #000c}
-.v2 .create[open]{display:flex;flex-direction:column;gap:10px}
+.v2 .create[open]{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 48px);overflow-y:auto}
 .v2 .create::backdrop{background:#000a}
 .v2 .create h2{font-size:15px;letter-spacing:0;text-transform:none;margin-bottom:4px}
 .v2 .create label{display:block;margin:0;font-size:12px;font-weight:400;color:var(--dim)}
-.v2 .create textarea{height:240px;font-size:13px}
+.v2 .create textarea{height:200px;font-size:13px;flex:none}
 .v2 .create textarea.brief{height:72px;margin-bottom:10px}
 .v2 .create input[type=text]{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:8px 10px;font-size:13px;margin-bottom:10px}
 .v2 .create .file{display:inline-flex;align-items:center;color:var(--text);font-size:13px;cursor:pointer}
@@ -75,3 +75,14 @@ body{margin:0}
 .v2 .row.end{margin-top:6px}
 .v2 .row.end .dim{flex:1}
 .v2 .log{margin:0;padding:8px 10px;height:150px;overflow-y:auto;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--dim);white-space:pre-wrap}
+
+.v2 .ask{margin:0;padding:10px 12px;border:1px solid var(--accent);border-radius:6px;display:flex;flex-direction:column;gap:6px;flex:none}
+.v2 .ask legend{padding:0 6px;font-weight:600}
+.v2 .create .ask label{display:flex;gap:8px;align-items:baseline;color:var(--text);font-size:13px}
+.v2 .create .ask input[type=text]{margin:0}
+
+.v2 .chat{list-style:none;margin:0;padding:0;max-height:22%;overflow-y:auto;display:flex;flex-direction:column;gap:4px;flex:none}
+.v2 .chat li{padding:6px 10px;border-radius:6px;background:var(--raised);white-space:pre-wrap;line-height:1.4}
+.v2 .chat li.mine{align-self:flex-end;background:#2a3350;max-width:90%}
+.v2 .chat .btn{display:block;margin-top:6px;height:24px}
+.v2 .side input[type=text]{height:28px;min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:0 10px;font:inherit}

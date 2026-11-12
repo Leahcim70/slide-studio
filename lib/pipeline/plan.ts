@@ -35,6 +35,20 @@ export const reviewSchema = planSchema.extend({
 export type Plan = z.infer<typeof planSchema>;
 export type Review = z.infer<typeof reviewSchema>;
 
+export type Question = {question: string; options: string[]};
+const span = ([lo, hi]: [number, number]) => lo === hi ? `${lo}` : `${lo}-${hi}`;
+/**
+ * Questions about the slide count that need no model. The answers are worded so that slideCount reads them
+ * ("7-8 Folien insgesamt"); the questions avoid that wording, because the answered question is put in front of the instructions.
+ */
+export function countQuestions(instructions: string, input: string): Question[] {
+  const own = slideCount(instructions), raw = slideCount(input);
+  if (own) return /insgesamt|inhaltsfolien|einschlie(ß|ss)lich|inkl|zuzüglich|plus/i.test(instructions) ? [] : [{question: "Zählen Titel, Fazit und Quellen bei der Folienzahl mit?", options: [
+    `${span(own)} Folien insgesamt, einschließlich Titel, Fazit und Quellen`,
+    `${span([Math.min(16, own[0] + 3), Math.min(16, own[1] + 3)])} Folien insgesamt: ${span(own)} Inhaltsfolien, dazu Titel, Fazit und Quellen`,
+  ]}];
+  return raw ? [{question: "Die Rohdaten schlagen einen Umfang vor. Soll er gelten?", options: [`Ja, ${span(raw)} Folien insgesamt`, "Nein, 10-14 Folien insgesamt"]}] : [];
+}
 export const countText = ([lo, hi]: [number, number]) => lo === hi ? `genau ${lo}` : `${lo} bis ${hi}`;
 
 /** Fixed criteria every plan must meet. The messages go back to the model, so they say what to change. */

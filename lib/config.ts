@@ -20,11 +20,13 @@ export const configSchema = z.object({
     storyline: z.string().default("qwen3.8:27b-mlx"), art_director: z.string().default("qwen3.8:27b-mlx"),
     spec: z.string().default("nemotron-3.5-lightning:30b-mlx"), fix: z.string().default("nemotron-3.5-lightning:30b-mlx"),
     vision_qa: z.string().default("qwen3.8:27b-mlx"),
+    clarify: z.string().default("qwen3.8:27b-mlx"), // same model as storyline: it is loaded next anyway
   }).prefault({}),
   steps: z.object({
     // Tuned for quality, not speed: thinking on, budgets large enough for the models to finish (see config.yaml).
     storyline: step(0.7, true, 2, 40960, 24000), art_director: step(0.7, true, 2, 40960, 24000),
     spec: step(0.2, true, 3, 32768, 20000), fix: step(0.2, true, 3, 32768, 20000), vision_qa: step(0, false, 1, 8192, 1500),
+    clarify: step(0.2, false, 1, 16384, 1500),
   }).prefault({}),
   qa: z.object({vision: z.boolean().default(true), fix_rounds: z.number().int().min(0).max(5).default(2), max_words: z.number().int().positive().default(40)}).prefault({}),
   images: z.object({

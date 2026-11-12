@@ -6,9 +6,9 @@ import path from "node:path";
 import { loadConfig } from "../lib/config";
 import { deckSchema, type Slide } from "../lib/deck/schema";
 import { structured, type Chat } from "../lib/pipeline/llm";
-import { checkPlan, planSchema, slideCount, type Plan } from "../lib/pipeline/plan";
+import { checkPlan, countQuestions, planSchema, slideCount, type Plan } from "../lib/pipeline/plan";
 import { runPipeline } from "../lib/pipeline/run";
-import { checkSlide, fix, knownNumbers, storyline } from "../lib/pipeline/steps";
+import { checkSlide, clarify, fix, knownNumbers, revise, storyline } from "../lib/pipeline/steps";
 
 const example = deckSchema.parse(JSON.parse(readFileSync("tests/fixtures/deck-example.json", "utf8")));
 const config = loadConfig("/nonexistent/config.yaml"); // defaults: images off, vision on, 2 fix rounds
@@ -155,4 +155,36 @@ test("pipeline: raw data → saved steps, QA → fix → QA, exports; later runs
   const again = fakeModel();
   await runPipeline({input, runDir, themes: ["editorial"], config: {...config, qa: {...config.qa, vision: false}}, chat: again.chat, from: "render", exports: false});
   assert.deepEqual(again.calls.filter(c => c !== "fix"), []); // steps 1–3 come from the run directory, no vision
+});
+
+test("questions before the run: the slide count by code, the rest by the model, and the answer is what slideCount reads", async () => {
+  const [q] = countQuestions("4-5 Slides", "Geeignet für 6–8 Folien.");
+  assert.deepEqual(q.options.map(o => slideCount(`Rückfrage: ${q.question}\nAntwort: ${o}\n\n4-5 Slides`)), [[4, 5], [7, 8]]);
+  assert.deepEqual(countQuestions("4-5 Folien insgesamt", ""), []); // already said
+  const [fromData] = countQuestions("Für den Vorstand.", "Geeignet für 6–8 Folien.");
+  assert.deepEqual(fromData.options.map(o => slideCount(`Antwort: ${o}`, "Geeignet für 6–8 Folien.")), [[6, 8], [10, 14]]);
+  assert.deepEqual(countQuestions("", "Zahlen ohne Umfang."), []);
+  // The model is only asked when there are instructions; its questions about the slide count are dropped, a failing model blocks nothing.
+  const asked = {questions: [{question: "Wie viele Folien?", options: ["5", "8"]}, {question: "Welche Größenklassen zählen zum Mittelstand?", options: ["10–249", "50–249"]}]};
+  const model = fakeModel({clarify: () => JSON.stringify(asked)});
+  assert.deepEqual((await clarify("Rohdaten", "", model.chat, config)).length + model.calls.length, 0);
+  assert.deepEqual((await clarify("Rohdaten", "Fokus Mittelstand, 5 Folien", model.chat, config)).map(x => x.question), [q.question, asked.questions[1].question]);
+  assert.equal((await clarify("Rohdaten", "Fokus Mittelstand", fakeModel({clarify: () => "kaputt"}).chat, config)).length, 0);
+});
+
+test("chat: the wish goes to the model with the slide, id and eyebrow stay, the user's number counts, 'Typ …' switches the type", async () => {
+  const slide = example.slides.find(s => s.type === "bars")!, raw = JSON.stringify(slide);
+  let seen = "";
+  const answer = (change: (s: Slide) => Slide) => fakeModel({fix: user => { seen = user; return JSON.stringify(change(structuredClone(slide))); }}).chat;
+  const titled = await revise(slide, "Der Wert ist 987654", raw, [], answer(s => ({...s, id: "x", eyebrow: "neu", title: "Jetzt sind es 987654 Einheiten im ganzen Land"})), config);
+  assert.match(seen, /## Wunsch des Nutzers\nDer Wert ist 987654/);
+  assert.deepEqual([titled.slide.id, titled.slide.eyebrow, titled.warnings], [slide.id, slide.eyebrow, []]);
+  assert.match(titled.slide.title, /987654/);
+  // A number from nowhere is reported, not hidden.
+  const invented = await revise(slide, "Titel kürzen", raw, [], answer(s => ({...s, title: "Es sind 123456 Einheiten im ganzen Land"})), config);
+  assert.match(invented.warnings.join(), /123456/);
+  const other = example.slides.find(s => s.type === "donut")!;
+  const switched = await revise(slide, "Bitte als Typ donut", raw, [], fakeModel({fix: user => { seen = user; return JSON.stringify(other); }}).chat, {...config, steps: {...config.steps, fix: {...config.steps.fix, retries: 1}}});
+  assert.match(seen, /vom Typ "donut"/);
+  assert.deepEqual([switched.slide.type, switched.slide.id], ["donut", slide.id]);
 });

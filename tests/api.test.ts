@@ -9,7 +9,7 @@ import { POST as lint } from "../app/api/lint/route";
 import { GET as player } from "../app/api/player/route";
 import { POST as render } from "../app/api/render/route";
 import { GET as runs } from "../app/api/runs/route";
-import { generate, runName } from "../app/api/shared";
+import { clarify, generate, revise, runName } from "../app/api/shared";
 import { loadConfig } from "../lib/config";
 import { deckSchema } from "../lib/deck/schema";
 import type { Chat } from "../lib/pipeline/llm";
@@ -118,4 +118,19 @@ test("generate: validates input, streams the run events and the new run, one gen
   const {runs: found} = await (await runs(get("/runs"))).json();
   assert.equal(found[0].name, result.run); // newest first
   assert.equal((await readDeck(get(`/deck?run=${result.run}&theme=corporate`))).status, 200);
+});
+
+test("clarify and chat: questions before a run, a corrected slide for the editor, nothing saved", async () => {
+  const last = async (response: Response) => JSON.parse((await response.text()).trim().split("\n").at(-1)!);
+  const deps = {config: loadConfig("/nonexistent/config.yaml"), chat: (async (step, req) => step === "clarify" ? JSON.stringify({questions: []}) : JSON.stringify({...example.slides[1], title: /Wunsch des Nutzers\n(.*)/.exec(req.user)![1]})) as Chat};
+  const asked = await last(await clarify(post("/clarify", {input: "Geeignet für 6–8 Folien.", instructions: "4-5 Slides"}), deps));
+  assert.equal(asked.type, "result"); assert.equal(asked.questions.length, 1); assert.match(asked.questions[0].options[1], /^7-8 Folien/);
+  const wish = "Die USA bauen ihren Vorsprung weiter aus";
+  const saved = readFileSync(path.join(runDir, "editorial", "deck.json"), "utf8");
+  const revised = await last(await revise(post("/chat", {run, theme: "editorial", slide: example.slides[1], message: wish}), deps));
+  assert.equal(revised.type, "result", JSON.stringify(revised)); assert.equal(revised.slide.title, wish); assert.equal(revised.slide.id, example.slides[1].id);
+  assert.equal(readFileSync(path.join(runDir, "editorial", "deck.json"), "utf8"), saved);
+  assert.match(readFileSync(path.join(runDir, "pipeline.log"), "utf8"), /"event":"chat"/);
+  await assert.rejects(revise(post("/chat", {run: "gibt-es-nicht", theme: "editorial", slide: example.slides[1], message: wish}), deps), {status: 404});
+  await assert.rejects(revise(post("/chat", {run, theme: "editorial", slide: example.slides[1], message: " "}), deps), {name: "ZodError"});
 });

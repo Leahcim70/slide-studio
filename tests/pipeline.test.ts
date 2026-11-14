@@ -49,6 +49,7 @@ test("slide count: read from the instructions before the raw data, checked again
   assert.deepEqual(slideCount("Für den Vorstand, 4-5 slides.", "Bitte 6-8 Folien"), [4, 5]);
   assert.deepEqual(slideCount("Nüchterner Ton.", "Bitte 6 bis 8 Folien"), [6, 8]);
   assert.deepEqual([slideCount("höchstens 8 Folien"), slideCount("mindestens 12 Folien"), slideCount("7 Folien"), slideCount("Folie 3 zeigt 2026")], [[4, 8], [12, 16], [7, 7], undefined]);
+  assert.deepEqual(slideCount("Maximal 8 Seiten, besser 6, wenn das möglich ist."), [4, 8]);
   assert.deepEqual(checkPlan(plan, [4, 16]), []);
   assert.match(checkPlan(plan, [4, 5]).join(), /Der Plan hat 14 Folien, verlangt sind 4 bis 5 .*streichen/);
   const short = {...plan, slides: [plan.slides[0], {...plan.slides[8], nr: 2}, ...plan.slides.slice(12).map((r, i) => ({...r, nr: i + 3}))]};
@@ -67,6 +68,9 @@ test("structured output: invalid answers go back to the model with the error, at
   assert.equal(value.slides.length, 14); assert.deepEqual(warnings, []);
   assert.match(prompts[1], /kein gültiges JSON/); assert.match(prompts[2], /keyMessages/);
   await assert.rejects(structured(async () => "kein JSON", "spec", {system: "", user: ""}, planSchema, 3), /nach 3 Versuchen/);
+  // A too-long text is quoted: the path counts from 0, the model would otherwise shorten the slide with that nr.
+  const long = structuredClone(plan); long.slides[2].source = "x".repeat(150);
+  await assert.rejects(structured(async () => JSON.stringify(long), "storyline", {system: "", user: ""}, planSchema, 1), /slides\.2\.source \(„x{150}“, 150 Zeichen\): zu lang/);
 });
 
 test("slide checks: unknown numbers, decimal points in text and topic titles are reported", () => {

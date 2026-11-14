@@ -21,11 +21,11 @@ export const planSchema = z.object({
 });
 
 /** The slide count the user asked for ("4-5 Slides", "6 bis 8 Folien", "höchstens 8 Folien", "5 Folien"). The first text that names one wins. */
-// ponytail: regex over free text; number words ("fünf Folien") are missed, and a raw-data sentence like "Bericht mit 12 Folien" is taken for a wish. Add a number field in the dialog if that bites.
+// ponytail: regex over free text; number words ("fünf Folien") are missed, and a raw-data sentence like "Bericht mit 12 Folien" or "PDF, 40 Seiten" is taken for a wish (the user can decline it in the question). Add a number field in the dialog if that bites.
 export function slideCount(...texts: string[]): [number, number] | undefined {
   const clamp = (n: number) => Math.min(16, Math.max(4, n));
   for (const text of texts) {
-    const m = /(?:(\d+)\s*(?:-|–|bis)\s*|(höchstens|maximal|max\.?|bis zu)\s*|(mindestens|min\.?|ab)\s*)?(\d+)\s*(?:Folien|Slides)\b/i.exec(text);
+    const m = /(?:(\d+)\s*(?:-|–|bis)\s*|(höchstens|maximal|max\.?|bis zu)\s*|(mindestens|min\.?|ab)\s*)?(\d+)\s*(?:Folien|Slides|Seiten)\b/i.exec(text);
     if (m) return [m[2] ? 4 : clamp(+(m[1] ?? m[4])), m[3] ? 16 : clamp(+m[4])];
   }
 }

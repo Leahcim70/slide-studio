@@ -75,12 +75,18 @@ export async function structured<T>(chat: Chat, step: StepName, req: ChatRequest
   for (let attempt = 1; attempt <= Math.max(1, attempts); attempt++) {
     const raw = await chat(step, {...req, user: req.user + feedback, schema: format});
     try {
-      const parsed = schema.safeParse(JSON.parse(raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "")));
+      const json = JSON.parse(raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, ""));
+      const parsed = schema.safeParse(json);
       if (parsed.success) {
         errors = check(parsed.data);
         if (!errors.length) return {value: parsed.data, warnings: []};
         best = {value: parsed.data, warnings: errors};
-      } else errors = parsed.error.issues.map(i => `${i.path.join(".") || "Antwort"}: ${i.code === "too_big" ? `zu lang, höchstens ${i.maximum} Zeichen bzw. Einträge. Kürzen, nicht abschneiden` : i.message}`);
+      } else errors = parsed.error.issues.map(i => {
+        // The path counts from 0 ("slides.2" is the third slide) and the model reads it as nr: quote the text so it shortens the right one.
+        const value = i.path.reduce<unknown>((o, k) => (o as Record<PropertyKey, unknown> | undefined)?.[k], json);
+        const quote = typeof value === "string" ? ` („${value}“, ${[...value].length} Zeichen)` : "";
+        return `${i.path.join(".") || "Antwort"}${quote}: ${i.code === "too_big" ? `zu lang, höchstens ${i.maximum} Zeichen bzw. Einträge. Kürzen, nicht abschneiden` : i.message}`;
+      });
     } catch { errors = ["Die Antwort war kein gültiges JSON."]; }
     feedback = `\n\n## Korrektur nötig (Versuch ${attempt + 1})\nDeine letzte Antwort hatte diese Fehler:\n${errors.map(e => `- ${e}`).join("\n")}\n\nDeine letzte Antwort:\n${raw.slice(0, 8000)}\n\nAntworte erneut vollständig und behebe genau diese Fehler.`;
   }

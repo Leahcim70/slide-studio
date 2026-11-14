@@ -68,6 +68,10 @@ test("structured output: invalid answers go back to the model with the error, at
   assert.equal(value.slides.length, 14); assert.deepEqual(warnings, []);
   assert.match(prompts[1], /kein gültiges JSON/); assert.match(prompts[2], /keyMessages/);
   await assert.rejects(structured(async () => "kein JSON", "spec", {system: "", user: ""}, planSchema, 3), /nach 3 Versuchen/);
+  // A stalled answer ends mid-text after a straight quote: the feedback names the break and the quote rule.
+  const stalled: string[] = [];
+  await assert.rejects(structured(async (_step, req) => { stalled.push(req.user); return '{"keyMessages": ["Mehrheit der Unternehmen KI"'; }, "storyline", {system: "", user: ""}, planSchema, 2));
+  assert.match(stalled[1], /brach mitten im Text ab, am Ende: „.*Unternehmen KI"“.*„…“/);
   // A too-long text is quoted: the path counts from 0, the model would otherwise shorten the slide with that nr.
   const long = structuredClone(plan); long.slides[2].source = "x".repeat(150);
   await assert.rejects(structured(async () => JSON.stringify(long), "storyline", {system: "", user: ""}, planSchema, 1), /slides\.2\.source \(„x{150}“, 150 Zeichen\): zu lang/);

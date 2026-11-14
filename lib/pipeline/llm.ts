@@ -18,8 +18,11 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
       messages: [{role: "system", content: req.system}, {role: "user", content: req.user, images: req.images}],
     };
     // The timeout is an idle timeout: local inference is slow but steady, so abort only when no token arrives.
-    const idle = new AbortController();
-    let timer = setTimeout(() => idle.abort(), s.timeout_s * 1000), content = "", thinking = 0, reason = "";
+    // Once the answer has begun, tokens come every second or two. A long silence then means the model is stuck: a straight quote
+    // inside a text ends the JSON string, the grammar then allows only whitespace, and Ollama does not stream that whitespace
+    // (measured: 713 s of silence up to max_tokens). After `stall_s` the partial answer goes back to structured() as a failed attempt.
+    const idle = new AbortController(), stall_s = 60;
+    let timer = setTimeout(() => idle.abort(), s.timeout_s * 1000), content = "", thinking = 0, reason = "", last = t0;
     log(`${step}.request`, {model, promptChars: req.system.length + req.user.length, images: req.images?.length ?? 0});
     try {
       const response = await fetch(new URL("/api/chat", base), {method: "POST", body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, idle.signal]) : idle.signal, redirect: "error"});
@@ -27,7 +30,7 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       for (let pending = ""; ;) {
         const {done, value} = await reader.read();
-        clearTimeout(timer); timer = setTimeout(() => idle.abort(), s.timeout_s * 1000);
+        last = Date.now(); clearTimeout(timer); timer = setTimeout(() => idle.abort(), (content ? stall_s : s.timeout_s) * 1000);
         const lines = (pending + (value ?? "")).split("\n");
         pending = done ? "" : lines.pop() ?? "";
         for (const line of lines) {
@@ -48,11 +51,15 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
       }
       return content;
     } catch (error) {
+      if (idle.signal.aborted && content) {
+        log(`${step}.stalled`, {model, seconds: Math.round((Date.now() - t0) / 1000), contentChars: content.length, thinkingChars: thinking, dump: content.slice(-500)});
+        return content;
+      }
       if (idle.signal.aborted) throw new Error(`${step}: ${model} hat ${s.timeout_s} s lang kein Token geliefert (steps.${step}.timeout_s).`);
       if (error instanceof TypeError) {
         // A dropped connection in the middle of a long answer must not cost a run of several hours: try once more.
         const cause = String((error.cause as Error | undefined)?.message ?? error.message);
-        log(`${step}.connection`, {model, seconds: Math.round((Date.now() - t0) / 1000), cause, retry});
+        log(`${step}.connection`, {model, seconds: Math.round((Date.now() - t0) / 1000), quietSeconds: Math.round((Date.now() - last) / 1000), contentChars: content.length, thinkingChars: thinking, cause, retry, dump: content.slice(-500)});
         if (retry && !signal?.aborted) return call(step, req, think, false);
         throw new Error(`Ollama antwortet nicht unter ${base.origin} (${cause}). Läuft der Server?`);
       }
@@ -61,6 +68,8 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
   };
   return (step, req) => call(step, req, config.steps[step].think);
 }
+
+const quoteRule = "In allen Texten Anführungszeichen nur als „…“ schreiben, nie als gerades \" – das beendet den JSON-Text.";
 
 /**
  * Structured output: the JSON Schema goes to Ollama as "format", the answer is validated here again
@@ -73,7 +82,7 @@ export async function structured<T>(chat: Chat, step: StepName, req: ChatRequest
   const format = JSON.parse(JSON.stringify(z.toJSONSchema(schema), (key, value) => key === "maxLength" ? undefined : value));
   let feedback = "", best: {value: T; warnings: string[]} | undefined, errors: string[] = [];
   for (let attempt = 1; attempt <= Math.max(1, attempts); attempt++) {
-    const raw = await chat(step, {...req, user: req.user + feedback, schema: format});
+    const raw = await chat(step, {...req, system: `${req.system}\n\n${quoteRule}`, user: req.user + feedback, schema: format});
     try {
       const json = JSON.parse(raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, ""));
       const parsed = schema.safeParse(json);
@@ -87,8 +96,12 @@ export async function structured<T>(chat: Chat, step: StepName, req: ChatRequest
         const quote = typeof value === "string" ? ` („${value}“, ${[...value].length} Zeichen)` : "";
         return `${i.path.join(".") || "Antwort"}${quote}: ${i.code === "too_big" ? `zu lang, höchstens ${i.maximum} Zeichen bzw. Einträge. Kürzen, nicht abschneiden` : i.message}`;
       });
-    } catch { errors = ["Die Antwort war kein gültiges JSON."]; }
-    feedback = `\n\n## Korrektur nötig (Versuch ${attempt + 1})\nDeine letzte Antwort hatte diese Fehler:\n${errors.map(e => `- ${e}`).join("\n")}\n\nDeine letzte Antwort:\n${raw.slice(0, 8000)}\n\nAntworte erneut vollständig und behebe genau diese Fehler.`;
+    } catch {
+      // A stalled answer (see ollamaChat) ends mid-text, usually right after the straight quote that ended the string.
+      errors = [!/^\s*\{/.test(raw) || /\}\s*$/.test(raw) ? "Die Antwort war kein gültiges JSON." : `Die Antwort brach mitten im Text ab, am Ende: „${raw.slice(-80)}“. Vermutlich ein gerades Anführungszeichen (") im Text. ${quoteRule}`];
+    }
+    // The end of a long answer matters more than its start: that is where it broke off.
+    feedback = `\n\n## Korrektur nötig (Versuch ${attempt + 1})\nDeine letzte Antwort hatte diese Fehler:\n${errors.map(e => `- ${e}`).join("\n")}\n\nDeine letzte Antwort:\n${raw.length > 8000 ? `…${raw.slice(-8000)}` : raw}\n\nAntworte erneut vollständig und behebe genau diese Fehler.`;
   }
   if (best) return best;
   throw new Error(`${step}: nach ${attempts} Versuchen keine gültige Antwort. Letzte Fehler: ${errors.join("; ").slice(0, 600)}`);

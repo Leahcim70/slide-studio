@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import type { Config } from "@/lib/config";
@@ -12,7 +12,17 @@ import type { Chat } from "@/lib/pipeline/llm";
 // process.getBuiltinModule keeps createRequire out of the bundlers' sight (webpack tries to rewrite an imported createRequire and breaks it).
 type Engine = typeof import("./engine");
 const root = path.join(process.cwd(), "package.json");
-export const engine = (): Engine => process.getBuiltinModule("node:module").createRequire(root)("tsx/cjs/api").require(path.join(process.cwd(), "app/api/engine.ts"), root);
+// next dev reloads its own bundles, not this require: after an edit under lib/ the project's modules leave the cache and load fresh on the next call.
+const dev = globalThis as {engineStale?: boolean; engineWatch?: FSWatcher};
+if (process.env.NODE_ENV === "development" && !dev.engineWatch) dev.engineStale = true, dev.engineWatch = watch(path.join(process.cwd(), "lib"), {recursive: true}, () => { dev.engineStale = true; });
+export const engine = (): Engine => {
+  const load = process.getBuiltinModule("node:module").createRequire(root);
+  if (dev.engineStale) {
+    dev.engineStale = false;
+    for (const file of Object.keys(load.cache)) if (file.startsWith(process.cwd()) && !file.includes("node_modules")) delete load.cache[file];
+  }
+  return load("tsx/cjs/api").require(path.join(process.cwd(), "app/api/engine.ts"), root);
+};
 const outputDir = path.join(process.cwd(), "output");
 // No dots, no slashes: a run name can never point outside output/.
 export const runSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
@@ -106,6 +116,10 @@ export async function generate(request: Request, deps: Deps = {}): Promise<Respo
       input, instructions, runDir, config, themes: theme === "all" ? themeNames : [theme], chat: deps.chat ?? ollamaChat(config, log, signal), freeMemory: deps.chat ? undefined : () => unloadModels(config.ollama.base_url),
       // Throwing here stops a cancelled run at its next step, also between model calls.
       onEvent: e => { signal.throwIfAborted(); log("event", e); send({type: "progress", ...e}); },
+    }).catch(error => {
+      // The log is the only trace of a run whose browser tab is gone (a reload or a discarded tab cancels the run).
+      log(request.signal.aborted ? "aborted" : "error", {message: request.signal.aborted ? "Verbindung zum Browser getrennt (Seite neu geladen oder Tab geschlossen)" : error instanceof Error ? error.message : String(error)});
+      throw error;
     });
     return {run, themes: results.map(r => r.theme)};
   });

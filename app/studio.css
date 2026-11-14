@@ -61,7 +61,7 @@ body{margin:0}
 
 .v2 .create{width:min(720px,calc(100vw - 48px));padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);box-shadow:0 30px 80px #000c}
 .v2 .create[open]{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 48px);overflow-y:auto}
-.v2 .create::backdrop{background:#000a}
+.v2 .create::backdrop{background:#0d0e11}
 .v2 .create h2{font-size:15px;letter-spacing:0;text-transform:none;margin-bottom:4px}
 .v2 .create label{display:block;margin:0;font-size:12px;font-weight:400;color:var(--dim)}
 .v2 .create textarea{height:200px;font-size:13px;flex:none}

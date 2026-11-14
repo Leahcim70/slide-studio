@@ -175,7 +175,7 @@ export default function Studio() {
         say("Anweisungen werden geprüft …");
         const {questions: found} = await job<{questions: Question[]}>("/api/clarify", {input, instructions}, abort.signal);
         setQuestions(found); setAnswers([]);
-        if (found.length) return say(`${found.length === 1 ? "Eine Rückfrage" : `${found.length} Rückfragen`}: beantworten oder offen lassen, dann „Erstellen“.`);
+        if (found.length) return say(`${found.length === 1 ? "Eine Rückfrage" : `${found.length} Rückfragen`}: beantworten oder offen lassen, dann „Weiter“.`);
       }
       // Answered questions lead the instructions, so the answer wins over the unclear wording.
       const asked = (questions ?? []).flatMap((q, i) => answers[i]?.trim() ? [`Rückfrage: ${q.question}\nAntwort: ${answers[i].trim()}`] : []);
@@ -300,12 +300,13 @@ export default function Studio() {
         {q.options.map(o => <label key={o}><input type="radio" name={`ask-${i}`} checked={answers[i] === o} onChange={() => answer(i, o)}/>{o}</label>)}
         <input type="text" aria-label="Eigene Antwort" placeholder="Eigene Antwort" maxLength={300} value={q.options.includes(answers[i] ?? "") ? "" : answers[i] ?? ""} onChange={e => answer(i, e.target.value)}/>
       </fieldset>)}
+      {!!questions?.length && !generating && <div className="row end"><span className="dim">Offen gelassene Fragen ändern nichts.</span><button className="btn accent" onClick={generate}>Weiter</button></div>}
       {progress.length > 0 && <pre className="log" aria-live="polite" ref={el => { if (el) el.scrollTop = el.scrollHeight; }}>{progress.join("\n")}</pre>}
       {genError && <pre className="problem" role="alert">{genError}</pre>}
       <div className="row end">
         <span className="dim">{generating ? "Läuft lokal über Ollama – das dauert einige Minuten." : "Die Daten bleiben auf diesem Rechner."}</span>
         {generating ? <button className="btn" onClick={() => request.current?.abort()}>Abbrechen</button> : <button className="btn" onClick={() => dialog.current?.close()}>Schließen</button>}
-        <button className="btn accent" disabled={generating || !input.trim()} onClick={generate}>{generating ? "Erstellt …" : "Erstellen"}</button>
+        {(generating || !questions?.length) && <button className="btn accent" disabled={generating || !input.trim()} onClick={generate}>{generating ? "Erstellt …" : "Erstellen"}</button>}
       </div>
     </dialog>
   </div>;

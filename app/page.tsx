@@ -295,7 +295,7 @@ export default function Studio() {
           {themeNames.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
-      {questions?.map((q, i) => <fieldset key={i} className="ask" disabled={generating}>
+      {!generating && questions?.map((q, i) => <fieldset key={i} className="ask">
         <legend>{q.question}</legend>
         {q.options.map(o => <label key={o}><input type="radio" name={`ask-${i}`} checked={answers[i] === o} onChange={() => answer(i, o)}/>{o}</label>)}
         <input type="text" aria-label="Eigene Antwort" placeholder="Eigene Antwort" maxLength={300} value={q.options.includes(answers[i] ?? "") ? "" : answers[i] ?? ""} onChange={e => answer(i, e.target.value)}/>

@@ -67,7 +67,7 @@ export async function runTheme(deck: Deck, contentIssues: Issue[], theme: ThemeN
   let images: Record<string, string> = {}, imageWarnings: Issue[] = [];
   if (config.images.enabled) {
     say("images", "Bilder werden erzeugt …");
-    await unloadModels(config.ollama.base_url);
+    await unloadModels(config.llm.base_url);
     ({images, warnings: imageWarnings} = await generateDeckImages(deck, theme, config));
     if (Object.keys(images).length) save(dir, "images.json", images); // the preview app renders from the run directory
   }

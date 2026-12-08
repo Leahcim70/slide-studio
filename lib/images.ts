@@ -123,10 +123,10 @@ export async function generateDeckImages(deck: Deck, themeName: ThemeName, confi
   return {images, warnings};
 }
 
-/** Unloads every model Ollama has in memory so the image model gets the RAM. Failures are ignored. */
+/** Unloads every model llama-server has in memory so the image model gets the RAM. Failures are ignored. */
 export async function unloadModels(baseUrl: string) {
   try {
-    const {models = []} = await (await fetch(`${baseUrl}/api/ps`, {signal: AbortSignal.timeout(5_000)})).json() as {models?: {model: string}[]};
-    await Promise.all(models.map(m => fetch(`${baseUrl}/api/generate`, {method: "POST", body: JSON.stringify({model: m.model, keep_alive: 0}), signal: AbortSignal.timeout(30_000)}).catch(() => {})));
-  } catch { /* Ollama not running: nothing to unload */ }
+    const {data = []} = await (await fetch(`${baseUrl}/v1/models`, {signal: AbortSignal.timeout(5_000)})).json() as {data?: {id: string; status?: {value: string}}[]};
+    await Promise.all(data.filter(m => m.status?.value !== "unloaded").map(m => fetch(`${baseUrl}/models/unload`, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({model: m.id}), signal: AbortSignal.timeout(30_000)}).catch(() => {})));
+  } catch { /* server not running: nothing to unload */ }
 }

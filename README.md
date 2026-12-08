@@ -1,6 +1,6 @@
 # Slide Studio
 
-Lokales Präsentationsstudio für macOS. Lokale Modelle (Ollama) entscheiden nur über Inhalt und Folientyp; gezeichnet wird ausschließlich von deterministischem Code. Masterformat ist HTML auf einer festen Leinwand von 1920×1080 px. Daraus entstehen Vorschau, Präsentationsmodus, PDF und PPTX.
+Lokales Präsentationsstudio für macOS. Lokale Modelle (llama.cpp) entscheiden nur über Inhalt und Folientyp; gezeichnet wird ausschließlich von deterministischem Code. Masterformat ist HTML auf einer festen Leinwand von 1920×1080 px. Daraus entstehen Vorschau, Präsentationsmodus, PDF und PPTX.
 
 ```text
 Rohdaten → STORYLINE → ART DIRECTOR → SPEC (JSON je Folie) → RENDER (HTML) → QA → FIX
@@ -14,7 +14,7 @@ npm ci
 npx playwright install chromium     # einmalig, ca. 150 MB
 ```
 
-Voraussetzungen: Node ≥ 22.13, Ollama mit den in `config.yaml` genannten Modellen. Alles läuft offline; beim Rendern gibt es keine externen Requests.
+Voraussetzungen: Node ≥ 22.13 und ein laufender `llama-server` (llama.cpp). Server und Modelle stehen in `.env.local`: `LLM_BASE_URL` (Vorgabe `http://127.0.0.1:8080`), `LLM_MODEL` für alle Schritte (Vorgabe `qwen4`) und bei Bedarf `LLM_MODEL_<SCHRITT>` für einen einzelnen (`STORYLINE`, `ART_DIRECTOR`, `SPEC`, `FIX`, `VISION_QA`, `CLARIFY`). Die Modellnamen sind die aus dem Models-Preset des Servers; `VISION_QA` braucht ein Modell mit Bildeingabe. Alles läuft offline; beim Rendern gibt es keine externen Requests.
 
 ## Aufruf
 
@@ -116,7 +116,7 @@ lib/deck/player.ts          Präsentationsmodus und eigenständiger HTML-Export
 lib/qa.ts                   DOM-Lint, Screenshots
 lib/export.ts               PDF, PPTX (Stufe 1: Bild je Folie plus Notizen); Schnittstelle für Stufe 2
 lib/images.ts               Bild-Provider
-lib/pipeline/               llm.ts (Ollama), plan.ts (Planungstabelle), steps.ts (LLM-Schritte), run.ts (Ablauf)
+lib/pipeline/               llm.ts (llama-server), plan.ts (Planungstabelle), steps.ts (LLM-Schritte), run.ts (Ablauf)
 scripts/                    generate.ts, render.ts, illustrations.ts, images-setup.ts
 app/page.tsx, app/api       Vorschau, Editor, Exporte
 ```

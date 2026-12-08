@@ -1,33 +1,27 @@
 # Slide Studio – Konfiguration der neuen Pipeline (lib/config.ts liest und prüft diese Datei).
 theme: dark-tech            # dark-tech | editorial | corporate (per CLI mit --theme überschreibbar)
 
-ollama:
-  base_url: http://127.0.0.1:11434   # muss lokal sein
+# Server und Modelle stehen in der Umgebung (.env.local), nicht hier:
+#   LLM_BASE_URL=http://127.0.0.1:8080   llama-server (llama.cpp), muss lokal sein
+#   LLM_MODEL=qwen4                      Modell für alle Schritte (Name aus dem Models-Preset des Servers)
+#   LLM_MODEL_SPEC=…                     Modell für einen Schritt: STORYLINE, ART_DIRECTOR, SPEC, FIX, VISION_QA (braucht Bildeingabe), CLARIFY
+# Ohne diese Variablen gelten die Vorgaben aus lib/config.ts. Die Kontextgröße setzt der Server (ctx-size im Preset).
 
-# Modell je Schritt. Die Pipeline bündelt Aufrufe so, dass möglichst selten gewechselt wird.
-models:
-  storyline: qwen3.8:27b-mlx
-  art_director: qwen3.8:27b-mlx
-  spec: nemotron-3.5-lightning:30b-mlx
-  fix: nemotron-3.5-lightning:30b-mlx
-  vision_qa: qwen3.8:27b-mlx        # Alternative: gemma4:12b-nvfp4 (schneller, kleiner)
-  clarify: qwen3.8:27b-mlx          # Rückfragen vor dem Lauf; dasselbe Modell wie storyline, damit nicht gewechselt wird
-
-# think: true | false | Stufe des Modells (qwen: low, medium, xhigh).
-# Je Schritt: Temperatur, Thinking, Timeout (ohne neues Token), Wiederholungen, keep_alive, Kontext, Ausgabebudget.
+# think: true | false | Stufe des Modells (low, medium, high, xhigh).
+# Je Schritt: Temperatur, Thinking, Timeout (ohne neues Token), Wiederholungen, Ausgabebudget.
 #
 # Diese Werte sind auf Qualität eingestellt, nicht auf Tempo: Thinking ist an und das Budget so groß, dass die Modelle
 # zu Ende denken können. Gemessen (M5, 32 GB): qwen ca. 12 Tokens/s, nemotron ca. 25 Tokens/s. Ein Deck mit 14 Folien
-# in drei Themes läuft damit mehrere Stunden. Mit kleinem Budget (6.000–12.000 Tokens) brachen die Schritte ab,
+# in drei Themes lief damit unter Ollama mehrere Stunden (mit llama.cpp noch nicht neu gemessen). Mit kleinem Budget (6.000–12.000 Tokens) brachen die Schritte ab,
 # bevor die Antwort begann.
 # Schnellprofil zum Ausprobieren: überall think: false und max_tokens: 6000 (Storyline ca. 5 min, SPEC ca. 12 s je Folie).
 steps:
-  storyline:    {temperature: 0.7, think: true,  timeout_s: 600, retries: 2, keep_alive: 30m, num_ctx: 40960, max_tokens: 24000}
-  art_director: {temperature: 0.7, think: true,  timeout_s: 600, retries: 2, keep_alive: 30m, num_ctx: 40960, max_tokens: 24000}
-  spec:         {temperature: 0.2, think: true,  timeout_s: 600, retries: 3, keep_alive: 30m, num_ctx: 32768, max_tokens: 20000}
-  fix:          {temperature: 0.2, think: true,  timeout_s: 600, retries: 3, keep_alive: 30m, num_ctx: 32768, max_tokens: 20000}
-  vision_qa:    {temperature: 0,   think: false, timeout_s: 600, retries: 1, keep_alive: 30m, num_ctx: 8192,  max_tokens: 1500}
-  clarify:      {temperature: 0.2, think: false, timeout_s: 600, retries: 1, keep_alive: 30m, num_ctx: 16384, max_tokens: 1500}
+  storyline:    {temperature: 0.7, think: true,  timeout_s: 600, retries: 2, max_tokens: 24000}
+  art_director: {temperature: 0.7, think: true,  timeout_s: 600, retries: 2, max_tokens: 24000}
+  spec:         {temperature: 0.2, think: true,  timeout_s: 600, retries: 3, max_tokens: 20000}
+  fix:          {temperature: 0.2, think: true,  timeout_s: 600, retries: 3, max_tokens: 20000}
+  vision_qa:    {temperature: 0,   think: false, timeout_s: 600, retries: 1, max_tokens: 1500}
+  clarify:      {temperature: 0.2, think: false, timeout_s: 600, retries: 1, max_tokens: 1500}
 
 qa:
   vision: true              # Sichtprüfung per Screenshot (DOM-Lint läuft immer)

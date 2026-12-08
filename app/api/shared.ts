@@ -82,7 +82,7 @@ const runLog = (runDir: string) => (event: string, data: Record<string, unknown>
 type Deps = {config?: Config; chat?: Chat}; // injectable for tests
 /**
  * NDJSON response for a model job that takes minutes: {type:"heartbeat"} every 5 s (no proxy or browser timeout), whatever the job
- * sends, then {type:"result",…} or {type:"error",error}. One job at a time: a second one would make Ollama swap 20 GB models.
+ * sends, then {type:"result",…} or {type:"error",error}. One job at a time: a second one would make the server swap 20 GB models.
  */
 function stream(request: Request, job: (send: (event: object) => void, signal: AbortSignal) => Promise<object>): Response {
   if (busy) throw new HttpError("Das Modell arbeitet gerade an einer anderen Aufgabe. Bitte warten oder abbrechen.", 429);
@@ -108,12 +108,12 @@ function stream(request: Request, job: (send: (event: object) => void, signal: A
 export async function generate(request: Request, deps: Deps = {}): Promise<Response> {
   const {input, theme, title, instructions} = await body(request, generateSchema);
   return stream(request, async (send, signal) => {
-    const {loadConfig, ollamaChat, runPipeline, unloadModels} = engine(), config = deps.config ?? loadConfig();
+    const {loadConfig, llmChat, runPipeline, unloadModels} = engine(), config = deps.config ?? loadConfig();
     const run = runName(title), runDir = path.join(outputDir, run);
     mkdirSync(runDir, {recursive: true});
     const log = runLog(runDir); // same log as the CLI (scripts/generate.ts): every model call with its full answer
     const results = await runPipeline({
-      input, instructions, runDir, config, themes: theme === "all" ? themeNames : [theme], chat: deps.chat ?? ollamaChat(config, log, signal), freeMemory: deps.chat ? undefined : () => unloadModels(config.ollama.base_url),
+      input, instructions, runDir, config, themes: theme === "all" ? themeNames : [theme], chat: deps.chat ?? llmChat(config, log, signal), freeMemory: deps.chat ? undefined : () => unloadModels(config.llm.base_url),
       // Throwing here stops a cancelled run at its next step, also between model calls.
       onEvent: e => { signal.throwIfAborted(); log("event", e); send({type: "progress", ...e}); },
     }).catch(error => {
@@ -130,7 +130,7 @@ export async function clarify(request: Request, deps: Deps = {}): Promise<Respon
   const {input, instructions} = await body(request, generateSchema.pick({input: true, instructions: true}));
   return stream(request, async (_send, signal) => {
     const e = engine(), config = deps.config ?? e.loadConfig();
-    return {questions: await e.clarify(input, instructions, deps.chat ?? e.ollamaChat(config, undefined, signal), config)};
+    return {questions: await e.clarify(input, instructions, deps.chat ?? e.llmChat(config, undefined, signal), config)};
   });
 }
 
@@ -142,6 +142,6 @@ export async function revise(request: Request, deps: Deps = {}): Promise<Respons
   return stream(request, async (_send, signal) => {
     const e = engine(), config = deps.config ?? e.loadConfig(), runDir = path.join(outputDir, run), kept = path.join(runDir, "00-input.md"), log = runLog(runDir);
     log("chat", {slide: slide.id, message});
-    return e.revise(slide, message, existsSync(kept) ? readFileSync(kept, "utf8") : "", issues, deps.chat ?? e.ollamaChat(config, log, signal), config);
+    return e.revise(slide, message, existsSync(kept) ? readFileSync(kept, "utf8") : "", issues, deps.chat ?? e.llmChat(config, log, signal), config);
   });
 }

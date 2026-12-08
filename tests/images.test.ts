@@ -77,13 +77,13 @@ test("images: seed, size, model, steps and quantize each change the hash; the mo
   }
 });
 
-test("unloadModels: unloads every loaded Ollama model and ignores a server that is not there", async () => {
+test("unloadModels: unloads every loaded model and ignores a server that is not there", async () => {
   const seen: string[] = [];
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", chunk => body += chunk).on("end", () => {
       seen.push(`${req.method} ${req.url} ${body}`);
-      res.end(JSON.stringify(req.url === "/api/ps" ? {models: [{model: "a:1"}, {model: "b:2"}]} : {}));
+      res.end(JSON.stringify(req.url === "/v1/models" ? {data: [{id: "a", status: {value: "loaded"}}, {id: "b", status: {value: "loading"}}, {id: "c", status: {value: "unloaded"}}]} : {}));
     });
   }).listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
@@ -91,7 +91,7 @@ test("unloadModels: unloads every loaded Ollama model and ignores a server that 
   await unloadModels(url);
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
-  assert.deepEqual(seen.sort(), ["GET /api/ps ", 'POST /api/generate {"model":"a:1","keep_alive":0}', 'POST /api/generate {"model":"b:2","keep_alive":0}']);
+  assert.deepEqual(seen.sort(), ["GET /v1/models ", 'POST /models/unload {"model":"a"}', 'POST /models/unload {"model":"b"}']);
   await unloadModels(url); // nothing listens any more
 });
 

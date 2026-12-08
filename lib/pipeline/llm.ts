@@ -2,31 +2,35 @@ import { z } from "zod";
 import type { Config, StepName } from "../config";
 export type Log = (event: string, data?: Record<string, unknown>) => void;
 
-// One chat call per pipeline step. Model, temperature, thinking, timeout and keep_alive come from config.yaml.
+// One chat call per pipeline step against llama-server (llama.cpp, OpenAI-compatible API). Server and models come from the
+// environment (LLM_BASE_URL, LLM_MODEL), temperature, thinking and timeout from config.yaml.
 export type ChatRequest = {system: string; user: string; schema?: object; images?: string[]};
 export type Chat = (step: StepName, req: ChatRequest) => Promise<string>;
 
-export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSignal): Chat {
-  const base = new URL(config.ollama.base_url);
+export function llmChat(config: Config, log: Log = () => {}, signal?: AbortSignal): Chat {
+  const base = new URL(config.llm.base_url);
   // Raw data must not leave this machine.
-  if (!["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)) throw new Error("Ollama muss auf diesem Rechner laufen (ollama.base_url in config.yaml).");
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)) throw new Error("Der LLM-Server muss auf diesem Rechner laufen (LLM_BASE_URL).");
   const call = async (step: StepName, req: ChatRequest, think: boolean | string, retry = true): Promise<string> => {
     const s = config.steps[step], model = config.models[step], t0 = Date.now();
+    // The context size is set on the server (ctx-size in the models preset), not per request.
     const body = {
-      model, stream: true, think, format: req.schema, keep_alive: s.keep_alive,
-      options: {temperature: s.temperature, num_ctx: s.num_ctx, num_predict: s.max_tokens},
-      messages: [{role: "system", content: req.system}, {role: "user", content: req.user, images: req.images}],
+      model, stream: true, temperature: s.temperature, max_tokens: s.max_tokens,
+      chat_template_kwargs: {enable_thinking: think !== false}, reasoning_effort: typeof think === "string" ? think : undefined,
+      response_format: req.schema && {type: "json_schema", json_schema: {name: step, schema: req.schema}},
+      messages: [{role: "system", content: req.system}, {role: "user", content: req.images?.length
+        ? [{type: "text", text: req.user}, ...req.images.map(png => ({type: "image_url", image_url: {url: `data:image/png;base64,${png}`}}))] : req.user}],
     };
     // The timeout is an idle timeout: local inference is slow but steady, so abort only when no token arrives.
     // Once the answer has begun, tokens come every second or two. A long silence then means the model is stuck: a straight quote
-    // inside a text ends the JSON string, the grammar then allows only whitespace, and Ollama does not stream that whitespace
+    // inside a text ends the JSON string, the grammar then allows only whitespace, and Ollama did not stream that whitespace
     // (measured: 713 s of silence up to max_tokens). After `stall_s` the partial answer goes back to structured() as a failed attempt.
     const idle = new AbortController(), stall_s = 60;
     let timer = setTimeout(() => idle.abort(), s.timeout_s * 1000), content = "", thinking = 0, reason = "", last = t0;
     log(`${step}.request`, {model, promptChars: req.system.length + req.user.length, images: req.images?.length ?? 0});
     try {
-      const response = await fetch(new URL("/api/chat", base), {method: "POST", body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, idle.signal]) : idle.signal, redirect: "error"});
-      if (!response.ok || !response.body) throw new Error(`Ollama meldet HTTP ${response.status} für ${model}: ${(await response.text()).slice(0, 300)}`);
+      const response = await fetch(new URL("/v1/chat/completions", base), {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, idle.signal]) : idle.signal, redirect: "error"});
+      if (!response.ok || !response.body) throw new Error(`Der LLM-Server meldet HTTP ${response.status} für ${model}: ${(await response.text()).slice(0, 300)}`);
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       for (let pending = ""; ;) {
         const {done, value} = await reader.read();
@@ -34,12 +38,14 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
         const lines = (pending + (value ?? "")).split("\n");
         pending = done ? "" : lines.pop() ?? "";
         for (const line of lines) {
-          if (!line.trim()) continue;
-          const chunk = JSON.parse(line);
-          if (chunk.error) throw new Error(`Ollama meldet: ${String(chunk.error).slice(0, 300)}`);
-          content += chunk.message?.content ?? "";
-          thinking += (chunk.message?.thinking ?? "").length;
-          if (chunk.done) reason = chunk.done_reason ?? "";
+          // Server-sent events: "data: {…}" per token, "data: [DONE]" at the end.
+          const data = line.replace(/^data:/, "").trim();
+          if (!data || data === "[DONE]" || line.startsWith(":")) continue;
+          const chunk = JSON.parse(data), choice = chunk.choices?.[0];
+          if (chunk.error) throw new Error(`Der LLM-Server meldet: ${String(chunk.error.message ?? JSON.stringify(chunk.error)).slice(0, 300)}`);
+          content += choice?.delta?.content ?? "";
+          thinking += (choice?.delta?.reasoning_content ?? "").length;
+          reason = choice?.finish_reason ?? reason;
         }
         if (done) break;
       }
@@ -61,7 +67,7 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
         const cause = String((error.cause as Error | undefined)?.message ?? error.message);
         log(`${step}.connection`, {model, seconds: Math.round((Date.now() - t0) / 1000), quietSeconds: Math.round((Date.now() - last) / 1000), contentChars: content.length, thinkingChars: thinking, cause, retry, dump: content.slice(-500)});
         if (retry && !signal?.aborted) return call(step, req, think, false);
-        throw new Error(`Ollama antwortet nicht unter ${base.origin} (${cause}). Läuft der Server?`);
+        throw new Error(`Der LLM-Server antwortet nicht unter ${base.origin} (${cause}). Läuft der Server?`);
       }
       throw error;
     } finally { clearTimeout(timer); }
@@ -72,12 +78,12 @@ export function ollamaChat(config: Config, log: Log = () => {}, signal?: AbortSi
 const quoteRule = "In allen Texten Anführungszeichen nur als „…“ schreiben, nie als gerades \" – das beendet den JSON-Text.";
 
 /**
- * Structured output: the JSON Schema goes to Ollama as "format", the answer is validated here again
+ * Structured output: the JSON Schema goes to the server as "response_format", the answer is validated here again
  * (schema + extra checks). On failure the errors go back to the model, up to `attempts` times.
  * A schema-valid answer that still fails the extra checks after the last attempt is returned with warnings.
  */
 export async function structured<T>(chat: Chat, step: StepName, req: ChatRequest, schema: z.ZodType<T>, attempts: number, check: (value: T) => string[] = () => []): Promise<{value: T; warnings: string[]}> {
-  // Ollama turns maxLength into a hard grammar limit and the model then stops mid-word ("… in Germany", "weichen desh").
+  // The server turns maxLength into a hard grammar limit and the model then stops mid-word ("… in Germany", "weichen desh").
   // So length limits are not sent; they are checked here and too-long texts go back to the model to be shortened.
   const format = JSON.parse(JSON.stringify(z.toJSONSchema(schema), (key, value) => key === "maxLength" ? undefined : value));
   let feedback = "", best: {value: T; warnings: string[]} | undefined, errors: string[] = [];
@@ -97,7 +103,7 @@ export async function structured<T>(chat: Chat, step: StepName, req: ChatRequest
         return `${i.path.join(".") || "Antwort"}${quote}: ${i.code === "too_big" ? `zu lang, höchstens ${i.maximum} Zeichen bzw. Einträge. Kürzen, nicht abschneiden` : i.message}`;
       });
     } catch {
-      // A stalled answer (see ollamaChat) ends mid-text, usually right after the straight quote that ended the string.
+      // A stalled answer (see llmChat) ends mid-text, usually right after the straight quote that ended the string.
       errors = [!/^\s*\{/.test(raw) || /\}\s*$/.test(raw) ? "Die Antwort war kein gültiges JSON." : `Die Antwort brach mitten im Text ab, am Ende: „${raw.slice(-80)}“. Vermutlich ein gerades Anführungszeichen (") im Text. ${quoteRule}`];
     }
     // The end of a long answer matters more than its start: that is where it broke off.

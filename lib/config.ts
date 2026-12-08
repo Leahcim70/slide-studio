@@ -5,28 +5,28 @@ import { z } from "zod";
 import { themeNames, type ThemeName } from "./deck/theme";
 
 // config.yaml → validated settings. Every value has a default, so a missing file or key still works.
-// think: true/false, or a level the model supports (qwen: low | medium | xhigh).
-const step = (temperature: number, think: boolean | string, retries: number, num_ctx: number, max_tokens: number) => z.object({
+// think: true/false, or a reasoning effort the model supports (low | medium | high | xhigh).
+// The context size is not set here: llama-server takes it from its models preset (ctx-size).
+const step = (temperature: number, think: boolean | string, retries: number, max_tokens: number) => z.object({
   temperature: z.number().min(0).max(2).default(temperature), think: z.union([z.boolean(), z.string()]).default(think),
-  timeout_s: z.number().positive().default(600), retries: z.number().int().min(0).max(5).default(retries),
-  keep_alive: z.union([z.string(), z.number()]).default("30m"), num_ctx: z.number().int().default(num_ctx), max_tokens: z.number().int().default(max_tokens),
+  timeout_s: z.number().positive().default(600), retries: z.number().int().min(0).max(5).default(retries), max_tokens: z.number().int().default(max_tokens),
 }).prefault({});
 export const IMAGE_MODELS = ["flux2-klein-4b", "z-image-turbo"] as const; // Apache 2.0 only
 
 export const configSchema = z.object({
   theme: z.enum(themeNames as [ThemeName, ...ThemeName[]]).default("dark-tech"),
-  ollama: z.object({base_url: z.string().default("http://127.0.0.1:11434")}).prefault({}),
+  llm: z.object({base_url: z.string().default("http://127.0.0.1:8080")}).prefault({}), // llama-server; LLM_BASE_URL overrides
   models: z.object({
-    storyline: z.string().default("qwen3.8:27b-mlx"), art_director: z.string().default("qwen3.8:27b-mlx"),
-    spec: z.string().default("nemotron-3.5-lightning:30b-mlx"), fix: z.string().default("nemotron-3.5-lightning:30b-mlx"),
-    vision_qa: z.string().default("qwen3.8:27b-mlx"),
-    clarify: z.string().default("qwen3.8:27b-mlx"), // same model as storyline: it is loaded next anyway
+    storyline: z.string().default("qwen4"), art_director: z.string().default("qwen4"),
+    spec: z.string().default("nemotron-3.5-lightning-30b"), fix: z.string().default("nemotron-3.5-lightning-30b"),
+    vision_qa: z.string().default("qwen4"),
+    clarify: z.string().default("qwen4"),
   }).prefault({}),
   steps: z.object({
     // Tuned for quality, not speed: thinking on, budgets large enough for the models to finish (see config.yaml).
-    storyline: step(0.7, true, 2, 40960, 24000), art_director: step(0.7, true, 2, 40960, 24000),
-    spec: step(0.2, true, 3, 32768, 20000), fix: step(0.2, true, 3, 32768, 20000), vision_qa: step(0, false, 1, 8192, 1500),
-    clarify: step(0.2, false, 1, 16384, 1500),
+    storyline: step(0.7, true, 2, 24000), art_director: step(0.7, true, 2, 24000),
+    spec: step(0.2, true, 3, 20000), fix: step(0.2, true, 3, 20000), vision_qa: step(0, false, 1, 1500),
+    clarify: step(0.2, false, 1, 1500),
   }).prefault({}),
   qa: z.object({vision: z.boolean().default(true), fix_rounds: z.number().int().min(0).max(5).default(2), max_words: z.number().int().positive().default(40)}).prefault({}),
   images: z.object({
@@ -39,6 +39,18 @@ export const configSchema = z.object({
 export type Config = z.infer<typeof configSchema>;
 export type StepName = keyof Config["steps"];
 
-export function loadConfig(file = path.join(process.cwd(), "config.yaml")): Config {
-  return configSchema.parse(existsSync(file) ? parse(readFileSync(file, "utf8")) ?? {} : {});
+const STEPS = ["storyline", "art_director", "spec", "fix", "vision_qa", "clarify"] as const;
+
+/**
+ * The environment wins over config.yaml: LLM_BASE_URL is the server, LLM_MODEL the model for every step,
+ * LLM_MODEL_<STEP> (e.g. LLM_MODEL_VISION_QA) the model for one step.
+ */
+export function loadConfig(file = path.join(process.cwd(), "config.yaml"), env: Record<string, string | undefined> = process.env): Config {
+  const raw = (existsSync(file) ? parse(readFileSync(file, "utf8")) : undefined) ?? {};
+  if (env.LLM_BASE_URL) raw.llm = {...raw.llm, base_url: env.LLM_BASE_URL};
+  for (const s of STEPS) {
+    const model = env[`LLM_MODEL_${s.toUpperCase()}`] || env.LLM_MODEL;
+    if (model) raw.models = {...raw.models, [s]: model};
+  }
+  return configSchema.parse(raw);
 }

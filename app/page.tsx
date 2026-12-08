@@ -304,7 +304,7 @@ export default function Studio() {
       {progress.length > 0 && <pre className="log" aria-live="polite" ref={el => { if (el) el.scrollTop = el.scrollHeight; }}>{progress.join("\n")}</pre>}
       {genError && <pre className="problem" role="alert">{genError}</pre>}
       <div className="row end">
-        <span className="dim">{generating ? "Läuft lokal über Ollama – das dauert einige Minuten." : "Die Daten bleiben auf diesem Rechner."}</span>
+        <span className="dim">{generating ? "Läuft lokal über llama.cpp – das dauert einige Minuten." : "Die Daten bleiben auf diesem Rechner."}</span>
         {generating ? <button className="btn" onClick={() => request.current?.abort()}>Abbrechen</button> : <button className="btn" onClick={() => dialog.current?.close()}>Schließen</button>}
         {(generating || !questions?.length) && <button className="btn accent" disabled={generating || !input.trim()} onClick={generate}>{generating ? "Erstellt …" : "Erstellen"}</button>}
       </div>

@@ -1,5 +1,7 @@
 # Slide Studio
 
+> Dieser Proof of Concept (PoC) wurde für das Fokusgruppentreffen am 14.12.2026 im Digital Hub Aachen gebaut.
+
 Lokales Präsentationsstudio für macOS. Lokale Modelle (llama.cpp) entscheiden nur über Inhalt und Folientyp; gezeichnet wird ausschließlich von deterministischem Code. Masterformat ist HTML auf einer festen Leinwand von 1920×1080 px. Daraus entstehen Vorschau, Präsentationsmodus, PDF und PPTX.
 
 ```text
@@ -153,3 +155,9 @@ npm run check     # Typecheck, Tests, Build
 - Diagrammtexte werden beim Rendern ohne Browser gesetzt; ihre Breite wird geschätzt. Der DOM-Lint misst das Ergebnis im Browser und meldet Abweichungen.
 - Die neue Pipeline nutzt keine Websuche und liest Rohdaten als Text (Markdown, TXT).
 - Die Anwendung ist für einen Nutzer auf diesem Rechner gedacht, ohne Anmeldung.
+
+## Lizenz
+
+© 2026 Michael Lantzen. Alle Rechte vorbehalten. Wer diese Arbeit nutzen, verändern oder weiterführen möchte, braucht vorher meine Zustimmung. Anfragen bitte als [Issue](https://github.com/Leahcim70/slide-studio/issues) in diesem Repository.
+
+Ausgenommen sind Bestandteile Dritter, für sie gelten deren eigene Lizenzen: die Schriften in `assets/fonts/` (SIL Open Font License 1.1) und die Lucide-Icons in `assets/icons/` (ISC, teilweise MIT). Die Lizenztexte liegen jeweils daneben.

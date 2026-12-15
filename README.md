@@ -158,6 +158,18 @@ npm run check     # Typecheck, Tests, Build
 
 ## Lizenz
 
-© 2026 Michael Lantzen. Alle Rechte vorbehalten. Wer diese Arbeit nutzen, verändern oder weiterführen möchte, braucht vorher meine Zustimmung. Anfragen bitte als [Issue](https://github.com/Leahcim70/slide-studio/issues) in diesem Repository.
+Du möchtest meine Arbeit verwenden oder weiterführen? Das freut mich! Bitte informiere mich vorher kurz über ein [Issue](https://github.com/Leahcim70/slide-studio/issues), dann stimmen wir uns ab.
 
-Ausgenommen sind Bestandteile Dritter, für sie gelten deren eigene Lizenzen: die Schriften in `assets/fonts/` (SIL Open Font License 1.1) und die Lucide-Icons in `assets/icons/` (ISC, teilweise MIT). Die Lizenztexte liegen jeweils daneben.
+© 2026 Michael Lantzen. Alle Rechte vorbehalten, Details stehen in [LICENSE](LICENSE).
+
+Ausgenommen sind Bestandteile Dritter, für sie gelten deren eigene Lizenzen:
+
+- **Schriften** in `assets/fonts/` (DM Sans, Inter, Sora, Space Grotesk): SIL Open Font License 1.1, Text je Schrift daneben.
+- **Icons** in `assets/icons/` (Lucide): ISC, teilweise MIT, siehe `assets/icons/LICENSE.txt`.
+- **npm-Pakete, Chromium, mflux und Modellgewichte** liegen nicht im Repository. Sie werden bei der Einrichtung geladen und stehen unter ihren eigenen Lizenzen.
+
+Der HTML-Export (`deck.html`) bettet Schriften und Icons ein und enthält deshalb deren Lizenztexte als Kommentar am Dateiende. Der Kommentar muss bei der Weitergabe erhalten bleiben.
+
+**Daten.** Die Zahlen in `tests/fixtures/` stammen aus den dort genannten Quellen (unter anderem Bitkom, Destatis, Epoch AI, Stanford HAI, Artificial Analysis); die Rechte daran liegen bei den Herausgebern. Die Musterbeispiele in `prompts/examples/` zeigen den Modellen nur das Format. Ihre Zahlen und Quellenangaben sind ungeprüft und nicht zum Zitieren geeignet.
+
+Genannte Produkt- und Firmennamen gehören ihren Inhabern. Eine Verbindung zu ihnen besteht nicht.

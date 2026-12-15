@@ -35,6 +35,12 @@ test("PPTX export: one screenshot slide and one notes slide per slide", async ()
   await assert.rejects(exportPptxNative(example, "editorial", []), /noch nicht implementiert/);
 });
 
+test("player: the HTML carries the licence texts of its fonts and icons", () => {
+  const html = renderPlayer(example, "dark-tech");
+  for (const text of [/The Sora Project Authors/, /The Inter Project Authors/, /SIL OPEN FONT LICENSE/, /Lucide Icons and Contributors/, /Cole Bemis/]) assert.match(html, text);
+  assert.ok(html.endsWith("\n--></body></html>"));
+});
+
 test("player: navigation, scaling, presenter view in sync, no network", async () => {
   const deck = structuredClone(example);
   deck.slides[1].notes = `</script><script>window.pwned = 1</script> ${deck.slides[1].notes}`;

@@ -33,6 +33,12 @@ export function styles(themeName: ThemeName) {
   return [...new Set([t.head, t.body])].map(fontFace).join("") + themeCss(themeName) + asset("lib/deck/slide.css", "utf8");
 }
 
+/** Licence texts of the embedded fonts and icons as an HTML comment: OFL and ISC/MIT want them in every copy that is passed on. */
+export function notices(themeName: ThemeName) {
+  const t = getTheme(themeName), files = [...new Set([t.head, t.body])].map(f => `assets/fonts/${f.toLowerCase().replace(/ /g, "-")}-LICENSE.txt`);
+  return `<!--\n${[...files, "assets/icons/LICENSE.txt"].map(f => asset(f, "utf8").trim()).join("\n\n==========\n\n")}\n-->`;
+}
+
 /** Complete document with all slides stacked, one per PDF page. Used for lint, screenshots and PDF. */
 export function renderDocument(deck: Deck, themeName: ThemeName, images: Record<string, string> = {}) {
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${deck.slides[0].title.replace(/[<&]/g, "")}</title><style>${styles(themeName)}@page{size:1920px 1080px;margin:0}body{background:#000}</style></head><body>${renderSlides(deck, themeName, images).join("")}</body></html>`;

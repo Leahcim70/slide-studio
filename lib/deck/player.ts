@@ -1,5 +1,5 @@
 import type { Deck } from "./schema";
-import { renderSlides, styles } from "./render";
+import { notices, renderSlides, styles } from "./render";
 import type { ThemeName } from "./theme";
 
 // Presentation mode and standalone HTML export in one file. The same file opened with #presenter is the presenter view.
@@ -53,7 +53,8 @@ addEventListener("resize",fit);addEventListener("hashchange",fromHash);
 addEventListener("message",function(e){
   if(!e.data)return;
   if(e.data.hello){if(peer!==e.source){peer=e.source;peer.postMessage({slide:i},"*")}}
-  else if(typeof e.data.slide==="number"){peer=e.source;go(e.data.slide,true)}
+  // source is null when the sender reloaded right after sending: keep the old peer, or the presenter never says hello again.
+  else if(typeof e.data.slide==="number"){peer=e.source||peer;go(e.data.slide,true)}
 });
 addEventListener("keydown",function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -78,5 +79,5 @@ export function renderPlayer(deck: Deck, themeName: ThemeName, images: Record<st
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${deck.slides[0].title.replace(/[<&]/g, "")}</title><style>${styles(themeName)}${css}</style></head><body>`
     + `<main id="cur"><div class="canvas" id="deck">${renderSlides(deck, themeName, images).join("")}</div></main>`
     + `<aside><h2>Nächste Folie</h2><div id="nextbox"><div class="canvas" id="next"></div></div><div id="meta"><span id="count"></span><span><b id="clock"></b> · <span id="timer"></span></span></div><h2>Notizen</h2><div id="notes"></div></aside>`
-    + `<div id="bar"><i></i></div><script type="application/json" id="notes-data">${notes}</script><script>${script}</script></body></html>`;
+    + `<div id="bar"><i></i></div><script type="application/json" id="notes-data">${notes}</script><script>${script}</script>${notices(themeName)}</body></html>`;
 }

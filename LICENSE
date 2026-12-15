@@ -1,12 +1,15 @@
-Copyright (c) 2026 Michael Lantzen. Alle Rechte vorbehalten.
+Copyright (c) 2026 Michael Lantzen
 
-Schön, dass du dich für dieses Projekt interessierst! Wenn du es verwenden oder
-weiterführen möchtest, informiere mich bitte vorher kurz über ein Issue:
-https://github.com/Leahcim70/slide-studio/issues
+Schön, dass du dich für dieses Projekt interessierst!
 
-Das Repository ist öffentlich einsehbar, aber keine Open-Source-Software.
-Nutzung, Vervielfältigung, Veränderung, Weiterführung und Weitergabe sind
-erlaubt, sobald ich zugestimmt habe.
+Du darfst diese Arbeit kostenlos verwenden, vervielfältigen, verändern,
+weiterführen und weitergeben. Ich bitte dich nur um zwei Dinge, sie sind
+Bedingung für diese Erlaubnis:
+
+1. Informiere mich vorher kurz über ein Issue:
+   https://github.com/Leahcim70/slide-studio/issues
+   Eine kurze Nachricht genügt, du musst nicht auf eine Antwort warten.
+2. Lege diesen Text bei, wenn du die Arbeit oder Teile davon weitergibst.
 
 Unberührt bleiben gesetzlich erlaubte Nutzungen und die Rechte, die die
 Nutzungsbedingungen von GitHub anderen Nutzern einräumen (Ansehen und Forken
@@ -20,9 +23,10 @@ Bestandteile Dritter sind ausgenommen. Für sie gelten deren eigene Lizenzen:
 
 ------------------------------------------------------------------------------
 
-English summary: Glad you are interested! If you would like to use or continue
-this work, please let me know first by opening an issue. The repository is
-publicly visible but not open source: all rights reserved, and using, copying,
-modifying or redistributing it requires my prior permission. Rights granted by
-law or by the GitHub Terms of Service are unaffected. Third-party fonts and
-icons are covered by their own licenses as listed above.
+English summary: Glad you are interested! You may use, copy, modify, continue
+and redistribute this work free of charge, on two conditions: let me know
+beforehand by opening an issue (a short message is enough, no need to wait for
+a reply), and include this text when you pass the work or parts of it on.
+Rights granted by law or by the GitHub Terms of Service are unaffected. The
+software is provided without warranty to the extent permitted by law.
+Third-party fonts and icons are covered by their own licenses as listed above.

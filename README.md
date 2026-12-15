@@ -158,9 +158,9 @@ npm run check     # Typecheck, Tests, Build
 
 ## Lizenz
 
-Du möchtest meine Arbeit verwenden oder weiterführen? Das freut mich! Bitte informiere mich vorher kurz über ein [Issue](https://github.com/Leahcim70/slide-studio/issues), dann stimmen wir uns ab.
+Du möchtest meine Arbeit verwenden oder weiterführen? Das freut mich! Bitte informiere mich vorher kurz über ein [Issue](https://github.com/Leahcim70/slide-studio/issues). Eine kurze Nachricht genügt, du musst nicht auf eine Antwort warten.
 
-© 2026 Michael Lantzen. Alle Rechte vorbehalten, Details stehen in [LICENSE](LICENSE).
+© 2026 Michael Lantzen. Die genauen Bedingungen stehen in [LICENSE](LICENSE).
 
 Ausgenommen sind Bestandteile Dritter, für sie gelten deren eigene Lizenzen:
 

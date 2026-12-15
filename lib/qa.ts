@@ -5,9 +5,9 @@ import type { Deck } from "./deck/schema";
 import { grid } from "./deck/theme";
 
 // QA step, deterministic part: the DOM lint runs in Chromium on the rendered slides.
-// lint rules, plus the extra types the vision check may report, plus "image" for image generation warnings.
-export type Rule = "overflow" | "overlap" | "margin" | "words" | "contrast" | "source" | "notes" | "repeat" | "empty" | "crowded" | "unreadable" | "misleading_chart" | "image" | "numbers" | "plan";
-export type Issue = {slideId: string; rule: Rule; element: string; message: string; by?: "lint" | "vision" | "images" | "spec"};
+// lint rules, plus the extra types the vision check may report, plus "image" for image generation warnings and "review" for the content review.
+export type Rule = "overflow" | "overlap" | "margin" | "words" | "contrast" | "source" | "notes" | "repeat" | "empty" | "crowded" | "unreadable" | "misleading_chart" | "image" | "numbers" | "plan" | "review";
+export type Issue = {slideId: string; rule: Rule; element: string; message: string; by?: "lint" | "vision" | "images" | "spec" | "review"};
 const limits = {...grid, maxWords: 40};
 
 // Runs inside the page: must be self-contained (no imports, no outer variables).

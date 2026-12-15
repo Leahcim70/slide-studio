@@ -151,6 +151,34 @@ export async function spec(plan: Plan, input: string, chat: Chat, config: Config
   return {deck: deckSchema.parse({slides}), issues};
 }
 
+// --- 3b REVIEW: the finished deck is read once against the raw data, then the slides with findings are rewritten ----
+// The reviewer only names problems. The rewrite is the same call as a chat wish (revise), so numbers can still only
+// come from the raw data or the old slide: a figure the reviewer worked out never reaches a slide.
+const reviewKinds = ["zahl", "akzent", "aussage", "sprache", "luecke"] as const;
+const findingsSchema = z.object({findings: z.array(z.object({
+  slideId: z.string(), kind: z.enum(reviewKinds), element: z.string().max(80), problem: z.string().min(1).max(400), suggestion: z.string().max(400),
+})).max(12)});
+export type ReviewResult = {deck: Deck; findings: Issue[]; changed: string[]; failed?: string};
+export async function review(deck: Deck, input: string, chat: Chat, config: Config, progress: Progress = () => {}, instructions = ""): Promise<ReviewResult> {
+  let findings: Issue[];
+  try {
+    const {value} = await structured(chat, "review", {system: prompt("review"), user: `${brief(instructions)}## Rohdaten\n${input}\n\n## Präsentation\n${JSON.stringify(deck.slides)}\n\nPrüfe die Präsentation gegen die Rohdaten.`}, findingsSchema, config.steps.review.retries);
+    const ids = new Set(deck.slides.map(s => s.id));
+    findings = value.findings.map(f => ({slideId: f.kind === "luecke" || !ids.has(f.slideId) ? "deck" : f.slideId, rule: "review" as const, element: f.element || "slide", message: `${f.kind}: ${f.problem}${f.suggestion ? ` Vorschlag: ${f.suggestion}` : ""}`, by: "review" as const}));
+  } catch (error) { return {deck, findings: [], changed: [], failed: error instanceof Error ? error.message : String(error)}; } // a failed review must not cost the run
+  const changed: string[] = [], slides: Slide[] = [];
+  for (const slide of deck.slides) {
+    const found = findings.filter(f => f.slideId === slide.id);
+    if (!found.length) { slides.push(slide); continue; }
+    progress(`Überarbeitung ${slide.id} (${found.length} Befunde)`);
+    // An unclean rewrite is worse than the known problem: the old slide stays and the findings go into the report.
+    const next = await revise(slide, "Behebe genau die Befunde der inhaltlichen Prüfung. Alles andere bleibt unverändert.", input, found, chat, config).then(r => r.warnings.length ? slide : r.slide, () => slide);
+    if (JSON.stringify(next) !== JSON.stringify(slide)) changed.push(slide.id);
+    slides.push(next);
+  }
+  return {deck: {slides}, findings, changed};
+}
+
 // --- 5 QA, visual part: one screenshot per call ------------------------------------------------------------
 const visionSchema = z.object({
   slideId: z.string(),
@@ -172,7 +200,7 @@ export async function visionQa(shots: {slide: Slide; png: Buffer}[], chat: Chat,
 // Not fixable by editing one slide's text: image warnings, type order, findings from the spec step itself, and
 // charts the vision model calls misleading (the chart is drawn by code from the numbers, and FIX must not change numbers).
 // "empty" from the vision model was free space every time in real runs, and FIX made slides worse trying to fill it.
-export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan", "misleading_chart", "empty"].includes(i.rule);
+export const fixable = (i: Issue) => !["image", "repeat", "numbers", "plan", "misleading_chart", "empty", "review"].includes(i.rule);
 
 
 // A slide that still fails after a content fix does not fit its type: the model picks another type (small call),

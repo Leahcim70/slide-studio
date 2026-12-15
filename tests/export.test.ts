@@ -75,6 +75,10 @@ test("player: navigation, scaling, presenter view in sync, no network", async ()
     assert.equal((await view()).next, undefined);
     await page.mouse.click(100, 300); // left third = back
     assert.equal((await state()).hash, `#slide=${n - 1}`);
+    // A reloaded main window finds the presenter again (the editor reloads the player on every "Präsentieren").
+    await page.reload();
+    await page.keyboard.press("Home");
+    await presenter.waitForFunction(id => document.querySelector<HTMLElement>("#deck .slide.on")?.dataset.slideId === id, deck.slides[0].id);
 
     assert.deepEqual(requests.filter(u => /^https?:/.test(u)), []);
     assert.ok(requests.every(u => u.startsWith("file:")), requests.join("\n"));

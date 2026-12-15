@@ -10,14 +10,14 @@ import { generateDeckImages, unloadModels } from "../images";
 import { lint, slidePngs, withPage, type Issue } from "../qa";
 import type { Chat } from "./llm";
 import type { Plan, Review } from "./plan";
-import { artDirector, fix, fixable, spec, storyline, visionQa } from "./steps";
+import { artDirector, fix, fixable, review, spec, storyline, visionQa, type ReviewResult } from "./steps";
 
-// Pipeline: STORYLINE → ART DIRECTOR → SPEC (once) → per theme: RENDER → QA → FIX (max. qa.fix_rounds) → exports.
+// Pipeline: STORYLINE → ART DIRECTOR → SPEC → REVIEW (once) → per theme: RENDER → QA → FIX (max. qa.fix_rounds) → exports.
 // Every step writes its result into the run directory, so a run can be resumed with `from`.
-//   <run>/01-storyline.json  02-art-director.json  03-spec.json
+//   <run>/01-storyline.json  02-art-director.json  03-spec.json  03-review.json
 //   <run>/<theme>/04-render.html  05-qa-roundN.json  06-fix-roundN.json  preview/NN.png
 //   <run>/<theme>/deck.json  qa-report.json  deck.html  deck.pdf  deck.pptx  (images.json if images were generated)
-export const stepIds = ["storyline", "art_director", "spec", "render"] as const;
+export const stepIds = ["storyline", "art_director", "spec", "review", "render"] as const;
 export type StepId = typeof stepIds[number];
 export type RunEvent = {step: string; message: string};
 export type RunOptions = {
@@ -34,7 +34,7 @@ const save = (dir: string, file: string, value: unknown) => {
   writeFileSync(path.join(dir, file), typeof value === "string" || Buffer.isBuffer(value) ? value : JSON.stringify(value, null, 2));
 };
 
-/** Steps 1–3. The spec has no theme, so this runs once per presentation. */
+/** Steps 1–3 and the content review. The spec has no theme, so this runs once per presentation. */
 export async function runContent(o: RunOptions): Promise<{plan: Plan; deck: Deck; issues: Issue[]}> {
   const from = stepIds.indexOf(o.from ?? "storyline"), say = (step: string, message: string) => o.onEvent?.({step, message});
   const step = async <T>(index: number, file: string, make: () => Promise<T>): Promise<T> => {
@@ -57,7 +57,16 @@ export async function runContent(o: RunOptions): Promise<{plan: Plan; deck: Deck
   say("art_director", `${s2.plan.slides.length} Folien geplant, ${(s2 as {changes?: Review["changes"]}).changes?.length ?? 0} Änderungen`);
   const s3 = await step(2, "03-spec.json", () => spec(s2.plan, o.input, o.chat, o.config, m => say("spec", m), instructions));
   const planIssues: Issue[] = s2.warnings.map(message => ({slideId: "deck", rule: "plan", element: "plan", message, by: "spec"}));
-  return {plan: s2.plan, deck: s3.deck, issues: [...planIssues, ...s3.issues]};
+  // Content review: findings on slides that were rewritten are settled, the rest goes into the report.
+  // Off, or resumed from "render" in a run made before this step existed: the spec deck is used as it is.
+  const skip = !o.config.qa.review || (from > 3 && !existsSync(path.join(o.runDir, "03-review.json")));
+  const s4: ReviewResult = skip ? {deck: s3.deck, findings: [], changed: []} : await step(3, "03-review.json", async () => {
+    say("review", "Inhalt wird gegen die Rohdaten geprüft …");
+    const r = await review(s3.deck, o.input, o.chat, o.config, m => say("review", m), instructions);
+    say("review", r.failed ? `Prüfung fehlgeschlagen: ${r.failed}` : `${r.findings.length} Befunde, ${r.changed.length} Folien überarbeitet`);
+    return r;
+  });
+  return {plan: s2.plan, deck: s4.deck, issues: [...planIssues, ...s3.issues, ...s4.findings.filter(f => !s4.changed.includes(f.slideId))]};
 }
 
 /** Steps 4–6 and the exports for one theme. */

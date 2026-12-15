@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { de } from "zod/locales";
 import type { Config } from "@/lib/config";
 import { deckSchema, slideSchema, type Deck } from "@/lib/deck/schema";
 import { themeNames, type ThemeName } from "@/lib/deck/theme";
@@ -33,8 +34,15 @@ export const renderSchema = z.object({deck: deckSchema, theme: themeSchema, run:
 export const themeDir = (run: string, theme: ThemeName) => path.join(outputDir, run, theme);
 export const deckFile = (run: string, theme: ThemeName) => path.join(themeDir(run, theme), "deck.json");
 export function readDeck(run: string, theme: ThemeName): Deck {
-  if (!existsSync(deckFile(run, theme))) throw new HttpError("Diese Präsentation gibt es nicht.", 404);
-  return deckSchema.parse(JSON.parse(readFileSync(deckFile(run, theme), "utf8")));
+  const file = deckFile(run, theme), where = path.relative(process.cwd(), file);
+  if (!existsSync(file)) throw new HttpError("Diese Präsentation gibt es nicht.", 404);
+  // deck.json may have been edited by hand: name the file and the place instead of passing on a bare parser or schema error.
+  let json: unknown;
+  try { json = JSON.parse(readFileSync(file, "utf8")); }
+  catch (error) { throw new HttpError(`${where} ist kein gültiges JSON: ${(error as Error).message}. Die Datei im Texteditor korrigieren und die Präsentation neu laden.`, 422); }
+  const parsed = deckSchema.safeParse(json, {error: de().localeError});
+  if (!parsed.success) throw new HttpError(`${where} passt nicht zum Folienschema: ${parsed.error.issues.slice(0, 5).map(i => `${i.path.join(".") || "Deck"}: ${i.message}`).join("; ")}. Die Datei im Texteditor korrigieren und die Präsentation neu laden.`, 422);
+  return parsed.data;
 }
 /** Generated images of a run (slide id → data URI); empty when image generation was off. */
 export function readImages(run: string, theme: ThemeName): Record<string, string> {

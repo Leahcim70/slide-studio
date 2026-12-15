@@ -8,7 +8,7 @@ import { deckSchema, type Slide } from "../lib/deck/schema";
 import { structured, type Chat } from "../lib/pipeline/llm";
 import { checkPlan, countQuestions, planSchema, slideCount, type Plan } from "../lib/pipeline/plan";
 import { runPipeline } from "../lib/pipeline/run";
-import { checkSlide, clarify, fix, knownNumbers, revise, storyline } from "../lib/pipeline/steps";
+import { checkSlide, clarify, fix, knownNumbers, review, revise, storyline } from "../lib/pipeline/steps";
 
 const example = deckSchema.parse(JSON.parse(readFileSync("tests/fixtures/deck-example.json", "utf8")));
 const config = loadConfig("/nonexistent/config.yaml"); // defaults: images off, vision on, 2 fix rounds
@@ -195,4 +195,22 @@ test("chat: the wish goes to the model with the slide, id and eyebrow stay, the 
   const switched = await revise(slide, "Bitte als Typ donut", raw, [], fakeModel({fix: user => { seen = user; return JSON.stringify(other); }}).chat, {...config, steps: {...config.steps, fix: {...config.steps.fix, retries: 1}}});
   assert.match(seen, /vom Typ "donut"/);
   assert.deepEqual([switched.slide.type, switched.slide.id], ["donut", slide.id]);
+});
+
+test("review: findings rewrite only their slides, a rewrite with an invented number is dropped, a failed review keeps the deck", async () => {
+  const [a, b] = [example.slides[1], example.slides[2]];
+  const finding = (slideId: string, kind = "sprache") => ({slideId, kind, element: "title", problem: "Tippfehler im Titel.", suggestion: "Richtig schreiben."});
+  const model = (rewrite: (slide: Slide) => Slide) => fakeModel({
+    review: () => JSON.stringify({findings: [finding(a.id), finding(b.id), finding("gibt-es-nicht", "luecke")]}),
+    fix: user => { const slide = example.slides.find(s => s.id === /## Spezifikation\n\{"id":"(\w+)"/.exec(user)![1])!; return JSON.stringify(slide.id === a.id ? rewrite(slide) : {...slide, notes: `${slide.notes} Im Vorjahr waren es 98765.`}); },
+  });
+  const good = model(s => ({...s, title: `${s.title} wirklich`}));
+  const r = await review(example, input, good.chat, config);
+  assert.deepEqual([...new Set(good.calls)], ["review", "fix"]); // the bad rewrite is retried, the other slides are never sent
+  assert.deepEqual(r.changed, [a.id]);
+  assert.equal(r.deck.slides[1].title, `${a.title} wirklich`);
+  assert.deepEqual(r.deck.slides[2], b); // 98765 is not in the raw data
+  assert.deepEqual(r.findings.map(f => [f.slideId, f.rule, f.by]), [[a.id, "review", "review"], [b.id, "review", "review"], ["deck", "review", "review"]]);
+  const broken = await review(example, input, fakeModel({review: () => "kein JSON"}).chat, config);
+  assert.ok(broken.failed); assert.deepEqual(broken.deck, example); assert.deepEqual(broken.findings, []);
 });

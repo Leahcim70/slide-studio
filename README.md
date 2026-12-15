@@ -3,7 +3,7 @@
 Lokales Präsentationsstudio für macOS. Lokale Modelle (llama.cpp) entscheiden nur über Inhalt und Folientyp; gezeichnet wird ausschließlich von deterministischem Code. Masterformat ist HTML auf einer festen Leinwand von 1920×1080 px. Daraus entstehen Vorschau, Präsentationsmodus, PDF und PPTX.
 
 ```text
-Rohdaten → STORYLINE → ART DIRECTOR → SPEC (JSON je Folie) → RENDER (HTML) → QA → FIX
+Rohdaten → STORYLINE → ART DIRECTOR → SPEC (JSON je Folie) → REVIEW → RENDER (HTML) → QA → FIX
                 LLM          LLM            LLM                  Code       Code + Vision-LLM   LLM
 ```
 
@@ -14,7 +14,7 @@ npm ci
 npx playwright install chromium     # einmalig, ca. 150 MB
 ```
 
-Voraussetzungen: Node ≥ 22.13 und ein laufender `llama-server` (llama.cpp). Server und Modelle stehen in `.env.local`: `LLM_BASE_URL` (Vorgabe `http://127.0.0.1:8080`), `LLM_MODEL` für alle Schritte (Vorgabe `qwen4`) und bei Bedarf `LLM_MODEL_<SCHRITT>` für einen einzelnen (`STORYLINE`, `ART_DIRECTOR`, `SPEC`, `FIX`, `VISION_QA`, `CLARIFY`). Die Modellnamen sind die aus dem Models-Preset des Servers; `VISION_QA` braucht ein Modell mit Bildeingabe. Alles läuft offline; beim Rendern gibt es keine externen Requests.
+Voraussetzungen: Node ≥ 22.13 und ein laufender `llama-server` (llama.cpp). Server und Modelle stehen in `.env.local`: `LLM_BASE_URL` (Vorgabe `http://127.0.0.1:8080`), `LLM_MODEL` für alle Schritte (Vorgabe `qwen4`) und bei Bedarf `LLM_MODEL_<SCHRITT>` für einen einzelnen (`STORYLINE`, `ART_DIRECTOR`, `SPEC`, `FIX`, `VISION_QA`, `CLARIFY`, `REVIEW`). Die Modellnamen sind die aus dem Models-Preset des Servers; `VISION_QA` braucht ein Modell mit Bildeingabe. Alles läuft offline; beim Rendern gibt es keine externen Requests.
 
 ## Aufruf
 
@@ -41,7 +41,7 @@ Optionen von `generate`:
 |---|---|
 | `--theme dark-tech\|editorial\|corporate\|all` | Theme, Standard aus `config.yaml` |
 | `--out output/<lauf>` | Laufverzeichnis, Standard ist ein Zeitstempel |
-| `--from storyline\|art_director\|spec\|render` | Ab diesem Schritt neu rechnen; frühere Schritte werden aus dem Laufverzeichnis gelesen |
+| `--from storyline\|art_director\|spec\|review\|render` | Ab diesem Schritt neu rechnen; frühere Schritte werden aus dem Laufverzeichnis gelesen |
 | `--no-vision` | Sichtprüfung auslassen (der DOM-Lint läuft immer) |
 | `--no-export` | Kein HTML/PDF/PPTX schreiben |
 | `--instructions "<text>"` | Allgemeine Vorgaben für die Präsentation (Zielgruppe, Schwerpunkt, Ton) |
@@ -55,6 +55,7 @@ output/<lauf>/00-instructions.md      Anweisungen des Laufs (gelten auch bei --f
 output/<lauf>/01-storyline.json       Kernbotschaften und Planungstabelle
 output/<lauf>/02-art-director.json    überarbeitete Planung mit Begründungen
 output/<lauf>/03-spec.json            JSON-Spezifikation aller Folien
+output/<lauf>/03-review.json          Inhaltsprüfung: Befunde, überarbeitete Folien, Deck danach
 output/<lauf>/pipeline.log            jeder Modellaufruf mit vollständiger Antwort
 output/<lauf>/<theme>/04-render.html  gerenderte Folien (letzte Runde)
 output/<lauf>/<theme>/05-qa-roundN.json, 06-fix-roundN.json
@@ -71,11 +72,13 @@ Die Spezifikation hat kein Theme: die Schritte 1–3 laufen einmal, Rendern, QA 
 
 `deck.html` öffnen (oder in der Oberfläche „Präsentieren"). Pfeiltasten, Leertaste oder Klick blättern, `F` schaltet Vollbild, `P` öffnet die Presenter-View in einem zweiten Fenster (aktuelle Folie, nächste Folie, Notizen, Uhr).
 
+In der Oberfläche startet „Präsentieren" direkt im Vollbild; `Esc` beendet die Präsentation und führt zurück in den Editor. Der Browser verlässt das Vollbild, sobald `P` das zweite Fenster öffnet. Mit Presenter-View deshalb: „Präsentieren", `P`, Fenster auf den eigenen Bildschirm schieben, dann noch einmal „Präsentieren". Die Presenter-View verbindet sich innerhalb einer Sekunde wieder.
+
 ## Konfiguration (`config.yaml`)
 
 - `models`: Modell je Schritt (`storyline`, `art_director`, `spec`, `fix`, `vision_qa`).
 - `steps.<schritt>`: `temperature`, `think`, `timeout_s` (Abbruch, wenn so lange kein Token kommt), `retries` (Versuche bei ungültiger Antwort), `keep_alive`, `num_ctx`, `max_tokens`.
-- `qa`: `vision` (Sichtprüfung an/aus), `fix_rounds`, `max_words`.
+- `qa`: `review` (Inhaltsprüfung an/aus), `vision` (Sichtprüfung an/aus), `fix_rounds`, `max_words`. Die Inhaltsprüfung liest das fertige Deck einmal gegen die Rohdaten (falsch beschriftete Zahlen, Hervorhebung neben dem Titel, Tippfehler, fehlende Themen) und lässt Folien mit Befunden neu schreiben; Zahlen kommen dabei weiter nur aus den Rohdaten. Befunde, die sich so nicht beheben lassen, stehen im `qa-report`. Gemessen am Beispieldeck: `qwen4` als eigener Prüfer fand die zwei wichtigsten Fehler in knapp 5 Minuten, `gemma4-12b` keinen.
 - `images`: generierte Bilder für Titelfolien, standardmäßig aus (siehe unten).
 
 Die 16 Folientypen stehen mit ihrem Datentyp in `prompts/slide-types.md`. Für Umfragedaten gibt es `stack` (100-%-Balken für eine Antwortskala) und `groups` (dieselbe Messgröße für 2–3 Gruppen auf gemeinsamer Skala); ihr Beispiel für den SPEC-Prompt liegt in `prompts/examples/slides.json`. Der Plan wird zusätzlich darauf geprüft, dass keine zwei Inhaltsfolien dieselbe Kennzahl in der Aussage tragen. Jede Fazit-Karte hat neben Aussage und Beleg eine Konsequenz (`action`).

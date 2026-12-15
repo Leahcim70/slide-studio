@@ -29,7 +29,9 @@ var $=function(id){return document.getElementById(id)},slides=[].slice.call(docu
   notes=JSON.parse($("notes-data").textContent),presenter=/presenter/.test(location.hash),peer=presenter?window.opener:null,i=-1,start=Date.now();
 var two=function(n){return (n<10?"0":"")+n};
 function fit(){[].forEach.call(document.querySelectorAll(".canvas"),function(c){var p=c.parentElement;c.style.setProperty("--s",Math.min(p.clientWidth/1920,p.clientHeight/1080))})}
-function tick(){var s=Math.floor((Date.now()-start)/1000);$("clock").textContent=new Date().toLocaleTimeString("de-DE");$("timer").textContent=two(Math.floor(s/60))+":"+two(s%60)}
+function tick(){var s=Math.floor((Date.now()-start)/1000);$("clock").textContent=new Date().toLocaleTimeString("de-DE");$("timer").textContent=two(Math.floor(s/60))+":"+two(s%60);
+  // A reloaded main window has lost its peer; this tells it once a second who to talk to.
+  if(peer&&!peer.closed)peer.postMessage({hello:1},"*")}
 function go(n,remote){
   n=Math.max(0,Math.min(slides.length-1,n));if(n===i)return;i=n;
   slides.forEach(function(s,k){s.classList.toggle("on",k===i)});
@@ -48,7 +50,11 @@ if(presenter){document.body.className="presenter";document.title="Referentenansi
 addEventListener("resize",fit);addEventListener("hashchange",fromHash);
 // file:// pages have an opaque origin, so BroadcastChannel is unreliable: opener and child talk via postMessage.
 // Taking e.source as peer re-links the two windows after one of them was reloaded.
-addEventListener("message",function(e){if(e.data&&typeof e.data.slide==="number"){peer=e.source;go(e.data.slide,true)}});
+addEventListener("message",function(e){
+  if(!e.data)return;
+  if(e.data.hello){if(peer!==e.source){peer=e.source;peer.postMessage({slide:i},"*")}}
+  else if(typeof e.data.slide==="number"){peer=e.source;go(e.data.slide,true)}
+});
 addEventListener("keydown",function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   var k=e.key.length===1?e.key.toLowerCase():e.key;

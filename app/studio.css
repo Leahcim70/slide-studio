@@ -86,3 +86,6 @@ body{margin:0}
 .v2 .chat li.mine{align-self:flex-end;background:#2a3350;max-width:90%}
 .v2 .chat .btn{display:block;margin-top:6px;height:24px}
 .v2 .side input[type=text]{height:28px;min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:0 10px;font:inherit}
+/* Presentation mode: hidden until "Präsentieren" puts it in fullscreen; leaving fullscreen hides it again. */
+.player{display:none;border:0}
+.player:fullscreen{display:block}

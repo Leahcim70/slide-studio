@@ -10,13 +10,14 @@ import "./studio.css";
 type Run = {name: string; themes: ThemeName[]; created: number};
 type Doc = {run: string; theme: ThemeName; deck: Deck};
 type View = {styles: string; slides: string[]};
-const byLabel: Record<string, string> = {lint: "Lint", vision: "Sichtprüfung", images: "Bilder", spec: "Spec"};
+const byLabel: Record<string, string> = {lint: "Lint", vision: "Sichtprüfung", images: "Bilder", spec: "Spec", review: "Inhaltsprüfung"};
 const zodDe = de().localeError;
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init), data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? `Der Server meldet HTTP ${response.status}.`);
-  return data;
+  const response = await fetch(url, init);
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `Der Server meldet HTTP ${response.status}.`);
+  // A request aborted while its answer arrives fails here. Turning that into {} made the preview crash (view.slides undefined).
+  return response.json();
 }
 const send = <T,>(url: string, body: unknown, method = "POST", signal?: AbortSignal) => api<T>(url, {method, signal, headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
 
@@ -77,7 +78,7 @@ export default function Studio() {
   const [stageWidth, setStageWidth] = useState(960);
   const stage = useRef<HTMLDivElement>(null);
   // Neue Präsentation
-  const dialog = useRef<HTMLDialogElement>(null), request = useRef<AbortController>(null);
+  const dialog = useRef<HTMLDialogElement>(null), request = useRef<AbortController>(null), player = useRef<HTMLIFrameElement>(null);
   const [input, setInput] = useState("");
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -112,7 +113,7 @@ export default function Studio() {
       if (stale) return;
       setDoc({...target, deck}); setIssues(found); setDirty(false); setNote(undefined);
       show(deck, Math.min(index, deck.slides.length - 1));
-    }).catch(fail);
+    }).catch(error => { if (!stale) { setDoc(undefined); fail(error); } }); // not the previous run under the new name; the message takes its place
     return () => { stale = true; };
   }, [target]);
   // Re-render: at once after loading, debounced while typing.
@@ -155,10 +156,22 @@ export default function Studio() {
   // Player and exports are rendered from the saved deck, so unsaved edits are written first.
   const output = (kind: "player" | "pdf" | "pptx" | "html") => act(kind, async () => {
     if (!doc) return;
-    if (dirty) await save();
     const query = `run=${doc.run}&theme=${doc.theme}`;
-    if (kind === "player") window.open(`/api/player?${query}`, "_blank");
-    else location.href = `/api/export?${query}&format=${kind}`;
+    // The routes below answer in the page itself (download, fullscreen frame): a deck.json broken on disk is reported here first.
+    if (dirty) await save(); else await api(`/api/deck?${query}`);
+    if (kind === "player") {
+      // The player runs in an iframe that is only visible in fullscreen (.player in studio.css), so Esc ends the presentation.
+      const frame = player.current!;
+      frame.src = `/api/player?${query}`;
+      await frame.requestFullscreen();
+      frame.contentWindow?.focus();
+      // Back in the editor the hidden player must not keep the keyboard.
+      document.addEventListener("fullscreenchange", function end() {
+        if (document.fullscreenElement) return;
+        document.removeEventListener("fullscreenchange", end);
+        frame.blur();
+      });
+    } else location.href = `/api/export?${query}&format=${kind}`;
   });
 
   // Changing the material makes the questions stale.
@@ -226,11 +239,11 @@ export default function Studio() {
           {run?.themes.map(t => <button key={t} aria-pressed={t === target?.theme} onClick={() => t !== target?.theme && pick(run, t)}>{t}</button>)}
         </div>
       </> : null}
-      <span className={note?.bad ? "note bad" : "note"} role="status">{note?.text ?? (dirty ? "Ungespeicherte Änderungen" : "")}</span>
+      <span className={note?.bad ? "note bad" : "note"} role="status" title={note?.text}>{note?.text ?? (dirty ? "Ungespeicherte Änderungen" : "")}</span>
       <button className="btn" disabled={!doc || !!working} onClick={lint}>{working === "lint" ? "Prüft …" : "Lint prüfen"}</button>
       <button className="btn" disabled={!doc || !dirty || !!invalid || !!working} onClick={() => act("save", save)}>Speichern</button>
       <i className="rule"/>
-      <button className="btn" disabled={!doc || !!working} onClick={() => output("player")} title="Im Player: P öffnet die Referentenansicht, F Vollbild">Präsentieren</button>
+      <button className="btn" disabled={!doc || !!working} onClick={() => output("player")} title="Startet im Vollbild. Esc beendet, P öffnet die Referentenansicht">Präsentieren</button>
       {(["pdf", "pptx", "html"] as const).map(kind => <button key={kind} className="btn" disabled={!doc || !!working} onClick={() => output(kind)}>{working === kind ? "…" : kind.toUpperCase()}</button>)}
       <i className="rule"/>
       <button className="btn accent" onClick={() => dialog.current?.showModal()}>{generating ? "Erstellung läuft …" : "Neue Präsentation"}</button>
@@ -276,7 +289,9 @@ export default function Studio() {
           <button className="btn" disabled={!wish.trim() || !!working || !!invalid}>{working === "chat" ? "Arbeitet …" : "Senden"}</button>
         </form>
       </aside>
-    </> : <p className="blank">{runs && !runs.length ? "Noch keine Präsentation in output/. Mit „Neue Präsentation“ entsteht die erste." : note?.bad ? "" : "Lädt …"}</p>}
+    </> : <p className="blank">{runs && !runs.length ? "Noch keine Präsentation in output/. Mit „Neue Präsentation“ entsteht die erste." : note?.bad ? note.text : "Lädt …"}</p>}
+
+    <iframe ref={player} className="player" title="Präsentation" allow="fullscreen" onLoad={e => document.fullscreenElement === e.currentTarget && e.currentTarget.contentWindow?.focus()}/>
 
     <dialog ref={dialog} className="create">
       <h2>Neue Präsentation</h2>

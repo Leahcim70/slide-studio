@@ -53,6 +53,21 @@ test("deck: save and read round-trip, stored QA findings come along", async () =
   assert.equal((await saveDeck(post("/deck", {run, theme: "editorial", deck: broken}, {}, "PUT"))).status, 400);
 });
 
+test("deck: a deck.json broken by hand is reported with file and place, and saving from the editor repairs it", async () => {
+  const file = path.join(runDir, "editorial", "deck.json"), good = readFileSync(file, "utf8"), query = `?run=${run}&theme=editorial`;
+  writeFileSync(file, good.replace(",", "")); // a missing comma
+  for (const response of [await readDeck(get(`/deck${query}`)), await player(get(`/player${query}`)), await exportDeck(get(`/export${query}&format=html`))]) {
+    assert.equal(response.status, 422);
+    assert.match((await response.json()).error, /editorial\/deck\.json ist kein gültiges JSON/);
+  }
+  const wrong = JSON.parse(good); delete wrong.slides[0].title;
+  writeFileSync(file, JSON.stringify(wrong));
+  const response = await readDeck(get(`/deck${query}`));
+  assert.equal(response.status, 422); assert.match((await response.json()).error, /passt nicht zum Folienschema: slides\.0\.title/);
+  assert.equal((await saveDeck(post("/deck", {run, theme: "editorial", deck: JSON.parse(good)}, {}, "PUT"))).status, 200);
+  assert.equal((await readDeck(get(`/deck${query}`))).status, 200);
+});
+
 test("names: path traversal, absolute paths and unknown themes are rejected", async () => {
   for (const [name, theme] of [["../demo", "editorial"], ["..", "editorial"], ["/etc", "editorial"], [`${run}/editorial/..`, "editorial"], [run, "../editorial"], [run, "neon"], ["", "editorial"]]) {
     const query = `?run=${encodeURIComponent(name)}&theme=${encodeURIComponent(theme)}`;

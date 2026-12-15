@@ -21,14 +21,15 @@ export const configSchema = z.object({
     spec: z.string().default("nemotron-3.5-lightning-30b"), fix: z.string().default("nemotron-3.5-lightning-30b"),
     vision_qa: z.string().default("qwen4"),
     clarify: z.string().default("qwen4"),
+    review: z.string().default("qwen4"), // LLM_MODEL_REVIEW: a second model sees what the author model does not
   }).prefault({}),
   steps: z.object({
     // Tuned for quality, not speed: thinking on, budgets large enough for the models to finish (see config.yaml).
     storyline: step(0.7, true, 2, 24000), art_director: step(0.7, true, 2, 24000),
     spec: step(0.2, true, 3, 20000), fix: step(0.2, true, 3, 20000), vision_qa: step(0, false, 1, 1500),
-    clarify: step(0.2, false, 1, 1500),
+    clarify: step(0.2, false, 1, 1500), review: step(0.2, true, 2, 12000),
   }).prefault({}),
-  qa: z.object({vision: z.boolean().default(true), fix_rounds: z.number().int().min(0).max(5).default(2), max_words: z.number().int().positive().default(40)}).prefault({}),
+  qa: z.object({review: z.boolean().default(true), vision: z.boolean().default(true), fix_rounds: z.number().int().min(0).max(5).default(2), max_words: z.number().int().positive().default(40)}).prefault({}),
   images: z.object({
     enabled: z.boolean().default(false), provider: z.enum(["none", "mflux", "ollama"]).default("mflux"),
     model: z.enum(IMAGE_MODELS).default("flux2-klein-4b"), quantize: z.number().int().default(4), steps: z.number().int().positive().default(4),
@@ -39,7 +40,7 @@ export const configSchema = z.object({
 export type Config = z.infer<typeof configSchema>;
 export type StepName = keyof Config["steps"];
 
-const STEPS = ["storyline", "art_director", "spec", "fix", "vision_qa", "clarify"] as const;
+const STEPS = ["storyline", "art_director", "spec", "fix", "vision_qa", "clarify", "review"] as const;
 
 /**
  * The environment wins over config.yaml: LLM_BASE_URL is the server, LLM_MODEL the model for every step,

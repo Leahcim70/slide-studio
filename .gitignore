@@ -10,3 +10,4 @@ output/
 tools/mflux-venv/
 tools/mflux-venv/
 .cache/
+.vscode/

@@ -172,4 +172,4 @@ Der HTML-Export (`deck.html`) bettet Schriften und Icons ein und enthält deshal
 
 **Daten.** Die Zahlen in `tests/fixtures/` stammen aus den dort genannten Quellen (unter anderem Bitkom, Destatis, Epoch AI, Stanford HAI, Artificial Analysis); die Rechte daran liegen bei den Herausgebern. Die Musterbeispiele in `prompts/examples/` zeigen den Modellen nur das Format. Ihre Zahlen und Quellenangaben sind ungeprüft und nicht zum Zitieren geeignet.
 
-Genannte Produkt- und Firmennamen gehören ihren Inhabern. Eine Verbindung zu ihnen besteht nicht.
+Genannte Produkt- und Firmennamen gehören ihren Inhabern.
